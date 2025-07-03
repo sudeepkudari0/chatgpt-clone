@@ -13,6 +13,8 @@ import { nanoid } from "nanoid";
 import { useToast } from "@/hooks/use-toast";
 import { getPresignedUrl } from "@/actions/r2";
 import { v4 as uuidv4 } from "uuid";
+import Image from "next/image";
+import { useTheme } from "next-themes";
 
 const promptSuggestions = [
   {
@@ -29,14 +31,19 @@ interface EmptyStateProps {
       body?: Record<string, any>;
     }
   ) => void;
+  mode: string | undefined;
 }
 
-const EmptyState = ({ append }: EmptyStateProps) => (
+const EmptyState = ({ append, mode }: EmptyStateProps) => (
   <div className="flex flex-col items-center justify-center h-full text-center p-4">
-    <h2 className="text-2xl font-semibold mb-2">How can I help you today?</h2>
-    <p className="text-muted-foreground mb-8">
-      Ask me anything! I can help you with a variety of tasks.
-    </p>
+    <Image
+      src={mode === "dark" ? "/no-bg/logo-dark.png" : "/no-bg/logo-light.png"}
+      alt="Dharz AI Logo"
+      width={1000}
+      height={1000}
+      className="w-[100px] h-auto object-contain"
+    />
+    <h2 className="text-2xl font-semibold my-4">How can I help you today?</h2>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md">
       {promptSuggestions.map((prompt, index) => (
         <Button
@@ -71,6 +78,7 @@ export function ChatLayout({
   chatId: initialChatId,
   user,
 }: ChatLayoutProps) {
+  const { theme } = useTheme();
   const router = useRouter();
   const { toast } = useToast();
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -232,7 +240,7 @@ export function ChatLayout({
             <ChatMessages messages={messages} imageUrlMap={imageUrlMap} />
           </>
         ) : (
-          <EmptyState append={append} />
+          <EmptyState append={append} mode={theme} />
         )}
       </div>
       <div className="p-4 md:p-6 bg-background w-full max-w-2xl mx-auto">

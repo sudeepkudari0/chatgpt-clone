@@ -127,7 +127,7 @@ export function ChatInput({
             value={input}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            placeholder="Send a message..."
+            placeholder="Ask me anything..."
             className="w-full resize-none text-base border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 p-0 min-h-[24px] leading-6"
             rows={1}
             disabled={isLoading || isUploading}

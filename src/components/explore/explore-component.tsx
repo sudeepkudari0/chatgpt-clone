@@ -29,9 +29,15 @@ interface Place {
   displayName: { text: string };
   formattedAddress: string;
   rating?: number;
+  userRatingCount?: number;
   websiteUri?: string;
   photoUrl: string;
+  photos?: any[];
   reviews?: any[];
+  phoneNumber?: string;
+  openingHours?: any;
+  isCurrentlyOpen?: boolean | null;
+  googleMapsUri?: string;
 }
 
 const categoryButtons = [
@@ -255,10 +261,10 @@ export function ExploreClient() {
   }
 
   return (
-    <div className="flex-1 space-y-8 p-4 md:p-8 pt-6">
+    <div className="flex-1 space-y-8 p-4 md:p-8 pt-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
       <div className="flex flex-col items-center text-center space-y-2 pt-16">
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-500 to-purple-500 text-transparent bg-clip-text">
-          Find Anything Nearby
+        <h1 className="text-3xl md:text-5xl font-bold tracking-tight bg-gradient-to-r from-blue-500 to-purple-500 text-transparent bg-clip-text">
+          Find Anything Anywhere
         </h1>
         <p className="hidden md:block text-muted-foreground max-w-2xl text-sm md:text-lg">
           Want a good pizza place near home? Need a nearby doctor, grocery
@@ -267,19 +273,19 @@ export function ExploreClient() {
         </p>
       </div>
 
-      <Card className="max-w-4xl mx-auto p-4 md:p-6 shadow">
+      <Card className="max-w-4xl mx-auto p-4 md:p-6 shadow-sm bg-background border-0">
         <form onSubmit={handleSubmit} className="relative mb-4">
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ask anything... e.g., 'Where can I get breakfast near me?'"
-            className="h-14 text-base bg-background pl-4 pr-16 rounded-lg"
+            className="h-14 text-base bg-background pl-4 pr-16 rounded-lg border-gray-200 dark:border-gray-700"
             disabled={isLoading}
           />
           <Button
             type="submit"
             size="icon"
-            className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-md"
+            className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-md bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700"
             disabled={isLoading || !query.trim()}
           >
             {isLoading ? (
@@ -326,7 +332,7 @@ export function ExploreClient() {
               <Button
                 key={item.name}
                 variant="outline"
-                className={`flex flex-row gap-2 hover:bg-accent transition-colors whitespace-nowrap flex-shrink-0 md:flex-shrink ${item.color}`}
+                className={`flex flex-row gap-2 hover:bg-accent transition-colors whitespace-nowrap flex-shrink-0 md:flex-shrink dark:border-gray-700 border-gray-200 ${item.color}`}
                 onClick={() => handleCategoryClick(item.query)}
                 disabled={isLoading}
               >
@@ -351,13 +357,24 @@ export function ExploreClient() {
 
       <div className="max-w-7xl mx-auto">
         {isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-48 w-full rounded-lg" />
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Card
+                key={i}
+                className="overflow-hidden bg-white border-0 shadow-sm"
+              >
+                <Skeleton className="h-48 w-full" />
+                <div className="p-4 space-y-3">
+                  <Skeleton className="h-6 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 flex-1" />
+                    <Skeleton className="h-8 w-12" />
+                  </div>
+                </div>
+              </Card>
             ))}
           </div>
         )}
@@ -384,14 +401,14 @@ export function ExploreClient() {
 
         {!isLoading && !error && results.length > 0 && (
           <>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">
-                Found {results.length} results for "{query}"
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg md:text-xl font-semibold text-gray-900">
+                {results.length} results for "{query}"
               </h2>
             </div>
             <div
               ref={resultsRef}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             >
               {results.map((place) => (
                 <PlaceCard key={place.id} place={place} />
