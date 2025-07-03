@@ -8,13 +8,22 @@ import { ChatMessages } from "./chat-messages";
 import { ChatInput } from "./chat-input";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
-import { Search } from "lucide-react";
+import { LogIn, Search } from "lucide-react";
 import { nanoid } from "nanoid";
 import { useToast } from "@/hooks/use-toast";
 import { getPresignedUrl } from "@/actions/r2";
 import { v4 as uuidv4 } from "uuid";
 import Image from "next/image";
 import { useTheme } from "next-themes";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 
 const promptSuggestions = [
   {
@@ -87,6 +96,7 @@ export function ChatLayout({
   const [isUploading, setIsUploading] = useState(false);
   const [currentChatId, setCurrentChatId] = useState(initialChatId);
   const [isWebSearchEnabled, setIsWebSearchEnabled] = useState(false);
+  const [isRateLimitModalOpen, setIsRateLimitModalOpen] = useState(false);
 
   const [imageUrlMap, setImageUrlMap] = useState<Map<string, string | null>>(
     new Map(initialMessages.map((msg) => [msg.id, msg.imageUrl ?? null]))
@@ -104,8 +114,18 @@ export function ChatLayout({
     setMessages,
   } = useChat({
     api: "/api/chat",
-    initialMessages: initialMessages.map(({ imageUrl, ...rest }) => rest), // useChat doesn't know about imageUrl
+    initialMessages: initialMessages.map(({ imageUrl, ...rest }) => rest),
     onResponse: (response) => {
+      if (response.status === 429) {
+        setIsRateLimitModalOpen(true);
+        const lastUserMessageIndex = messages.findLastIndex(
+          (m) => m.role === "user"
+        );
+        if (lastUserMessageIndex !== -1) {
+          setMessages(messages.slice(0, lastUserMessageIndex));
+        }
+      }
+
       if (response.status === 401) {
         console.error("Unauthorized");
       }
@@ -114,7 +134,7 @@ export function ChatLayout({
         if (!currentChatId && newChatId) {
           window.history.pushState(null, "", `/chat/${newChatId}`);
           setCurrentChatId(newChatId);
-          router.refresh(); // This will re-fetch server components and get the new chat in the sidebar
+          router.refresh();
         }
       }
     },
@@ -129,6 +149,10 @@ export function ChatLayout({
     e.preventDefault();
     if (!input.trim() && !uploadedImageUrl) return;
 
+    if (!user && messages.filter((m) => m.role === "user").length >= 5) {
+      setIsRateLimitModalOpen(true);
+      return;
+    }
     const newMessageId = nanoid();
 
     if (uploadedImageUrl) {
@@ -261,6 +285,26 @@ export function ChatLayout({
           Dharz AI can make mistakes. Consider checking important information.
         </p>
       </div>
+      <AlertDialog open={isRateLimitModalOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>You've Reached the Free Limit</AlertDialogTitle>
+            <AlertDialogDescription>
+              Thanks for trying out Dharz AI! To continue your conversation
+              without limits, please log in or create an account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction
+              onClick={() => router.push("/login")}
+              className="w-full"
+            >
+              <LogIn className="mr-2 h-4 w-4" />
+              Login to Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -80,6 +80,13 @@ model Message {
   createdAt DateTime @default(now())
 }
 
+model RateLimit {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  identifier String   @unique
+  count      Int      @default(1)
+  expiresAt  DateTime
+}
+
 enum UserRole {
   USER
   ADMIN
