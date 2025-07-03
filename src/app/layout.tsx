@@ -15,6 +15,21 @@ const canela = localFont({
   variable: "--font-canela",
 });
 
+const segoe = localFont({
+  src: "../components/fonts/segoeuithis.ttf",
+  variable: "--font-segoe",
+});
+
+const aptos = localFont({
+  src: "../components/fonts/Aptos.ttf",
+  variable: "--font-aptos",
+});
+
+const aptosSerif = localFont({
+  src: "../components/fonts/Aptos-Serif.ttf",
+  variable: "--font-aptos-serif",
+});
+
 export const metadata: Metadata = {
   title: "Dharz AI",
   description: "The Intuitive AI Assistant",
@@ -42,7 +57,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
       </head>
       <body
-        className={`${inter.variable} ${canela.variable} antialiased h-full font-inter`}
+        className={`${inter.variable} ${canela.variable} ${segoe.variable} ${aptos.variable} ${aptosSerif.variable} antialiased h-full font-aptos`}
       >
         <AuthProvider>
           <ThemeProvider

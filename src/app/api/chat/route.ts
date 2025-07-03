@@ -18,6 +18,15 @@ const RATE_LIMIT_CONFIG = {
   errorMessage: "Rate limit exceeded. Please log in to continue.",
 } as const;
 
+function createChunkThrottlingStream(delayMs: number) {
+  return new TransformStream({
+    async transform(chunk, controller) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      controller.enqueue(chunk);
+    },
+  });
+}
+
 const IMAGE_MIME_TYPES = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
@@ -306,13 +315,27 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const response = result.toDataStreamResponse();
+    const initialResponse = result.toDataStreamResponse();
 
-    if (chat) {
-      response.headers.set("X-Chat-ID", chat.id);
+    if (!initialResponse.body) {
+      return new NextResponse("Response body is missing.", { status: 500 });
     }
 
-    return response;
+    const CHUNK_DELAY_MS = 50;
+
+    const throttlingStream = createChunkThrottlingStream(CHUNK_DELAY_MS);
+
+    const throttledBody = initialResponse.body.pipeThrough(throttlingStream);
+
+    const finalResponse = new NextResponse(throttledBody, {
+      headers: initialResponse.headers,
+    });
+
+    if (chat) {
+      finalResponse.headers.set("X-Chat-ID", chat.id);
+    }
+
+    return finalResponse;
   } catch (error) {
     console.error("❌ Error in POST handler:", error);
 

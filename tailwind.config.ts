@@ -12,6 +12,9 @@ export default {
       fontFamily: {
         canela: ["var(--font-canela)", "sans-serif"],
         inter: ["var(--font-inter)", "sans-serif"],
+        segoe: ["var(--font-segoe)", "sans-serif"],
+        aptos: ["var(--font-aptos)", "sans-serif"],
+        aptosSerif: ["var(--font-aptos-serif)", "sans-serif"],
         body: ["Inter", "sans-serif"],
         headline: ["Inter", "sans-serif"],
         code: ["monospace"],

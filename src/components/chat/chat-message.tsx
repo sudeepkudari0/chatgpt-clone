@@ -29,7 +29,7 @@ export function ChatMessage({ message, imageUrl }: ChatMessageProps) {
   return (
     <div
       className={cn(
-        "flex items-start gap-4 group/message font-inter",
+        "flex items-start gap-4 group/message",
         !isAssistant && "justify-end"
       )}
     >
@@ -59,7 +59,7 @@ export function ChatMessage({ message, imageUrl }: ChatMessageProps) {
               />
             </div>
           )}
-          <div className="prose prose-sm dark:prose-invert text-[15px] max-w-none text-inherit prose-p:my-0 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0 prose-table:my-2 prose-table:w-full prose-th:p-2 prose-td:p-2 prose-th:border prose-td:border">
+          <div className="prose prose-sm dark:prose-invert text-[17px] md:text-[18px] max-w-none text-inherit prose-p:my-0 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0 prose-table:my-2 prose-table:w-full prose-th:p-2 prose-td:p-2 prose-th:border prose-td:border">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {message.content}
             </ReactMarkdown>
