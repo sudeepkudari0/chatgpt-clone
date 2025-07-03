@@ -361,7 +361,7 @@ export function ExploreClient() {
             {Array.from({ length: 6 }).map((_, i) => (
               <Card
                 key={i}
-                className="overflow-hidden bg-white border-0 shadow-sm"
+                className="overflow-hidden bg-white dark:bg-gray-800 border-0 shadow-sm"
               >
                 <Skeleton className="h-48 w-full" />
                 <div className="p-4 space-y-3">

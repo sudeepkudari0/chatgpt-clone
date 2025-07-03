@@ -181,11 +181,11 @@ export function PlaceCard({ place }: { place: any }) {
             target="_blank"
             className={cn(
               buttonVariants({ variant: "ghost" }),
-              "flex-1 bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff]"
+              " bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff] flex items-center justify-center"
             )}
           >
-            <MapPin className="h-4 w-4 mr-1" />
-            Directions
+            <MapPin className="h-4 w-4" />
+            <span className="font-medium">Directions</span>
           </Link>
 
           {place.phoneNumber && (

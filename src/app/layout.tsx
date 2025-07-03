@@ -57,7 +57,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
       </head>
       <body
-        className={`${inter.variable} ${canela.variable} ${segoe.variable} ${aptos.variable} ${aptosSerif.variable} antialiased h-full font-aptos`}
+        className={`${inter.variable} ${canela.variable} ${segoe.variable} ${aptos.variable} ${aptosSerif.variable} antialiased h-full font-segoe`}
       >
         <AuthProvider>
           <ThemeProvider
