@@ -9,17 +9,19 @@ generator client {
 }
 
 model User {
-  id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  name           String?
-  email          String?   @unique
-  whatsappNumber String?
-  emailVerified  DateTime?
-  image          String?
-  password       String?
-  role           UserRole  @default(USER)
-  accounts       Account[]
-  sessions       Session[]
-  chats          Chat[]
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  name                String?
+  email               String    @unique
+  whatsappNumber      String?
+  emailVerified       DateTime?
+  image               String?
+  pin                 String?
+  pinSetupToken       String?   @unique
+  pinSetupTokenExpiry DateTime?
+  role                UserRole  @default(USER)
+  accounts            Account[]
+  sessions            Session[]
+  chats               Chat[]
 }
 
 model Account {

@@ -9,34 +9,49 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { PasswordInput } from "@/components/ui/password-input";
+
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
+// import { CreateInitialAdmin } from "@/components/admin/create-admin";
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [pin, setPin] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (pin.length < 4) {
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: "Please enter a 4-digit PIN.",
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     const result = await signIn("credentials", {
       redirect: false,
       email,
-      password,
+      pin,
     });
 
-    setIsLoading(false);
-
     if (result?.error) {
+      setIsLoading(false);
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: "Invalid email or password.",
+        description: "Invalid email or PIN. Please try again.",
       });
-    } else if (result?.ok) {
+    } else {
       router.push("/");
       router.refresh();
     }
@@ -46,23 +61,21 @@ export default function LoginPage() {
     <div className="flex min-h-screen w-full items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="flex justify-center items-center gap-2 mb-4">
-            <Link href="/">
-              <Image
-                src="/logo.png"
-                alt="Dharz AI"
-                width={1000}
-                height={100}
-                className="h-auto w-[150px] mr-2 rounded"
-              />
-            </Link>
-          </div>
-          <h2 className="text-2xl font-bold tracking-tight">Welcome back</h2>
+          <Link href="/" className="mb-4">
+            <Image
+              src="/logo.png"
+              alt="Dharz AI"
+              width={150}
+              height={35}
+              className="h-auto w-[150px] rounded"
+            />
+          </Link>
+          <h2 className="text-2xl font-bold tracking-tight">Welcome Back</h2>
           <p className="text-sm text-muted-foreground">
-            Enter your email to sign in to your account
+            Sign in with your email and 4-digit PIN.
           </p>
         </div>
-        <form onSubmit={handleSubmit} className="grid gap-4">
+        <form onSubmit={handleSubmit} className="grid gap-6">
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -76,26 +89,30 @@ export default function LoginPage() {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
-            <PasswordInput
-              id="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={isLoading}
-            />
+            <Label htmlFor="pin">4-Digit PIN</Label>
+            <div className="flex justify-center">
+              <InputOTP
+                id="pin"
+                maxLength={4}
+                value={pin}
+                onChange={(value) => setPin(value)}
+                disabled={isLoading}
+              >
+                <InputOTPGroup>
+                  <InputOTPSlot index={0} />
+                  <InputOTPSlot index={1} />
+                  <InputOTPSlot index={2} />
+                  <InputOTPSlot index={3} />
+                </InputOTPGroup>
+              </InputOTP>
+            </div>
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? "Logging in..." : "Sign In"}
           </Button>
         </form>
-        {/* <div className="mt-4 text-center text-sm">
-          Don't have an account?{" "}
-          <Link href="/signup" className="underline font-medium">
-            Sign up
-          </Link>
-        </div> */}
       </div>
+      {/* <CreateInitialAdmin /> */}
     </div>
   );
 }

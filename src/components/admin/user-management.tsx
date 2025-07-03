@@ -62,8 +62,6 @@ export function UserManagement() {
   const [newUser, setNewUser] = useState({
     name: "",
     email: "",
-    password: "",
-    role: "USER",
     whatsappNumber: "",
   });
 
@@ -130,7 +128,8 @@ export function UserManagement() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const res = await fetch("/api/admin/users/create", {
+      // API endpoint is updated
+      const res = await fetch("/api/admin/users/create-user-invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newUser),
@@ -139,23 +138,16 @@ export function UserManagement() {
       if (res.ok) {
         toast({
           title: "Success",
-          description: "User created successfully.",
+          description: "User invitation sent successfully.",
         });
-        setIsCreateDialogOpen(false);
-        setNewUser({
-          name: "",
-          email: "",
-          password: "",
-          role: "USER",
-          whatsappNumber: "",
-        }); // Reset form
-        fetchUsers(); // Refresh the user list
+        setNewUser({ name: "", email: "", whatsappNumber: "" }); // Reset form
+        fetchUsers(); // Refresh user list
       } else {
         const data = await res.json();
         toast({
           variant: "destructive",
           title: "Error",
-          description: data.message || "Failed to create user.",
+          description: data.message || "Failed to send invitation.",
         });
       }
     } catch (error) {
@@ -165,6 +157,7 @@ export function UserManagement() {
         description: "An unexpected error occurred.",
       });
     } finally {
+      setIsCreateDialogOpen(false);
       setIsLoading(false);
     }
   };
@@ -191,40 +184,20 @@ export function UserManagement() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreateUser}>
-              <div className="grid gap-4">
-                <div className="flex flex-col gap-2 w-full">
-                  <Label htmlFor="name" className="">
-                    Name
-                  </Label>
+              <div className="grid gap-4 py-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="name">Name</Label>
                   <Input
                     id="name"
                     value={newUser.name}
                     onChange={(e) =>
                       setNewUser({ ...newUser, name: e.target.value })
                     }
-                    className=" w-full"
                     required
                   />
                 </div>
-                <div className="flex flex-col gap-2 w-full">
-                  <Label htmlFor="whatsappNumber" className="">
-                    WhatsApp Number
-                  </Label>
-                  <PhoneInput
-                    id="whatsappNumber"
-                    value={newUser.whatsappNumber}
-                    onChange={(value) =>
-                      setNewUser({ ...newUser, whatsappNumber: value })
-                    }
-                    defaultCountry="US"
-                    className="w-full"
-                    required
-                  />
-                </div>
-                <div className="flex flex-col gap-2 w-full">
-                  <Label htmlFor="email" className="">
-                    Email
-                  </Label>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
                     type="email"
@@ -232,50 +205,26 @@ export function UserManagement() {
                     onChange={(e) =>
                       setNewUser({ ...newUser, email: e.target.value })
                     }
-                    className="w-full"
                     required
                   />
                 </div>
-                <div className="flex flex-col gap-2 w-full">
-                  <Label htmlFor="password" className="">
-                    Password
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="whatsappNumber">
+                    WhatsApp Number (Optional)
                   </Label>
-                  <PasswordInput
-                    id="password"
-                    value={newUser.password}
-                    onChange={(e) =>
-                      setNewUser({
-                        ...newUser,
-                        password: e.target.value.trim(),
-                      })
+                  <PhoneInput
+                    id="whatsappNumber"
+                    defaultCountry="US"
+                    value={newUser.whatsappNumber}
+                    onChange={(value) =>
+                      setNewUser({ ...newUser, whatsappNumber: value })
                     }
-                    className="w-full"
-                    required
                   />
-                </div>
-                <div className="flex flex-col gap-2 w-full">
-                  <Label htmlFor="role" className="">
-                    Role
-                  </Label>
-                  <Select
-                    value={newUser.role}
-                    onValueChange={(value) =>
-                      setNewUser({ ...newUser, role: value })
-                    }
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="USER">User</SelectItem>
-                      <SelectItem value="ADMIN">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </div>
               </div>
-              <DialogFooter className="flex justify-end mt-2">
+              <DialogFooter>
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading ? "Creating..." : "Create User"}
+                  {isLoading ? "Sending..." : "Send Invite"}
                 </Button>
               </DialogFooter>
             </form>
