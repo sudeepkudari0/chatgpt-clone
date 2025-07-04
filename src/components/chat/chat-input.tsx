@@ -111,7 +111,7 @@ export function ChatInput({
         </div>
       )}
 
-      <div className="relative flex w-full flex-col border shadow-sm rounded-xl bg-background">
+      <div className="relative flex w-full flex-col border shadow-sm rounded-2xl bg-background">
         <input
           type="file"
           ref={fileInputRef}
@@ -128,7 +128,7 @@ export function ChatInput({
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder="Ask me anything..."
-            className="w-full resize-none text-base border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 p-0 min-h-[24px] leading-6"
+            className="w-full resize-none text-base border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 p-0 min-h-[38px] leading-6"
             rows={1}
             disabled={isLoading || isUploading}
           />

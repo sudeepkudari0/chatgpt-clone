@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -11,8 +12,13 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { Star, MapPin, Globe2, Phone, User } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../ui/tooltip";
 
 const renderStars = (rating: number) => {
   const fullStars = Math.floor(rating);
@@ -47,23 +53,19 @@ const formatOpeningHours = (openingHours: any) => {
   const todayHours = openingHours[today];
 
   if (!todayHours) return null;
-
-  if (todayHours === "Open 24 hours") {
-    return "Open 24 hours";
-  }
+  if (todayHours === "Open 24 hours") return "Open 24 hours";
 
   return todayHours;
 };
 
 export function PlaceCard({ place }: { place: any }) {
-  // Get all photos or use placeholder - URLs are now pre-processed on the server
   const photos =
     place.photos && place.photos.length > 0
       ? place.photos
       : [
           {
             name: "placeholder",
-            url: place.photoUrl || "https://placehold.co/600x400.png",
+            url: place.photoUrl || "https://via.placeholder.com/400",
           },
         ];
 
@@ -71,13 +73,12 @@ export function PlaceCard({ place }: { place: any }) {
 
   return (
     <Card className="overflow-hidden h-full flex flex-col relative border-0 shadow-sm bg-background">
-      {/* Photo Carousel */}
-      <div className="relative w-full h-48 bg-gray-100 dark:bg-gray-800">
+      <div className="relative w-full h-[10rem] bg-gray-100 dark:bg-gray-800">
         <Carousel className="w-full h-full">
           <CarouselContent>
             {photos.map((photo: any, index: number) => (
               <CarouselItem key={index}>
-                <div className="relative w-full h-48">
+                <div className="relative w-full h-[10rem]">
                   <Image
                     src={photo.url}
                     alt={place.displayName?.text || "Place photo"}
@@ -90,7 +91,6 @@ export function PlaceCard({ place }: { place: any }) {
             ))}
           </CarouselContent>
 
-          {/* Only show navigation if there are multiple photos */}
           {photos.length > 1 && (
             <>
               <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2 h-8 w-8 bg-white/80 hover:bg-white shadow-sm" />
@@ -100,15 +100,13 @@ export function PlaceCard({ place }: { place: any }) {
         </Carousel>
       </div>
 
-      <CardContent className="flex-grow p-4 space-y-3">
-        {/* Place Name */}
+      <CardContent className="flex-grow p-2">
         <div>
-          <h3 className="font-medium text-lg text-gray-900 dark:text-gray-100 line-clamp-2">
+          <h3 className="font-medium text-lg text-gray-900 dark:text-gray-100 line-clamp-1">
             {place.displayName?.text}
           </h3>
         </div>
 
-        {/* Rating */}
         {place.rating && (
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -121,7 +119,6 @@ export function PlaceCard({ place }: { place: any }) {
           </div>
         )}
 
-        {/* Open/Closed Status */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1">
             {place.isCurrentlyOpen !== null && (
@@ -157,43 +154,61 @@ export function PlaceCard({ place }: { place: any }) {
           </div>
         </div>
 
-        {/* Address */}
-        <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
-          {place.formattedAddress}
-        </p>
-
-        {/* Review Preview */}
+        {place.formattedAddress && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 cursor-help">
+                  {place.formattedAddress}
+                </p>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <span className="text-xs text-gray-700 dark:text-gray-300">
+                  {place.formattedAddress}
+                </span>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
         {place.reviews?.length > 0 && (
-          <div className="flex items-start gap-2 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <User className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
-                "{place.reviews[0].text?.text || "No review text"}"
-              </p>
-            </div>
-          </div>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-start gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-lg cursor-help">
+                  <User className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-1">
+                      "{place.reviews[0].text?.text || "No review text"}"
+                    </p>
+                  </div>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <span className="text-xs text-gray-700 dark:text-gray-300">
+                  {place.reviews[0].text?.text || "No review text"}
+                </span>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
 
-        {/* Action Buttons */}
         <div className="flex gap-2 pt-2">
           <Link
             href={place.googleMapsUri || "#"}
             target="_blank"
             className={cn(
-              buttonVariants({ variant: "ghost" }),
-              " bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff] flex items-center justify-center"
+              "bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff] flex items-center justify-center px-2 py-1 rounded-xl"
             )}
           >
-            <MapPin className="h-4 w-4" />
-            <span className="font-medium">Directions</span>
+            <MapPin className="h-4 w-4 mr-1" />
+            <span className="font-medium text-xs">Explore</span>
           </Link>
 
           {place.phoneNumber && (
             <Link
               href={`tel:${place.phoneNumber}`}
               className={cn(
-                buttonVariants({ variant: "ghost" }),
-                " bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff]"
+                "bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff] flex items-center justify-center px-2 py-1 rounded-xl"
               )}
             >
               <Phone className="h-4 w-4" />
@@ -205,8 +220,7 @@ export function PlaceCard({ place }: { place: any }) {
               href={place.websiteUri}
               target="_blank"
               className={cn(
-                buttonVariants({ variant: "ghost" }),
-                " bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff]"
+                "bg-[#d2f7ff] text-[#000] hover:bg-[#d2f7ff] dark:bg-[#47d6f6] dark:text-[#000] dark:hover:bg-[#d2f7ff] flex items-center justify-center px-2 py-1 rounded-xl"
               )}
             >
               <Globe2 className="h-4 w-4" />

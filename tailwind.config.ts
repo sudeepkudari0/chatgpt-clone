@@ -15,6 +15,7 @@ export default {
         segoe: ["var(--font-segoe)", "sans-serif"],
         aptos: ["var(--font-aptos)", "sans-serif"],
         aptosSerif: ["var(--font-aptos-serif)", "sans-serif"],
+        montserrat: ["var(--font-montserrat)", "sans-serif"],
         body: ["Inter", "sans-serif"],
         headline: ["Inter", "sans-serif"],
         code: ["monospace"],

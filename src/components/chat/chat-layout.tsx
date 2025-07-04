@@ -6,15 +6,15 @@ import type { User } from "next-auth";
 import { useRouter } from "next/navigation";
 import { ChatMessages } from "./chat-messages";
 import { ChatInput } from "./chat-input";
-import { useEffect, useRef, useState } from "react";
-import { Button } from "../ui/button";
-import { LogIn, Search } from "lucide-react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { LogIn, Search, ArrowDown } from "lucide-react";
 import { nanoid } from "nanoid";
 import { useToast } from "@/hooks/use-toast";
 import { getPresignedUrl } from "@/actions/r2";
 import { v4 as uuidv4 } from "uuid";
 import Image from "next/image";
 import { useTheme } from "next-themes";
+import { Button } from "../ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,33 +44,20 @@ interface EmptyStateProps {
 }
 
 const EmptyState = ({ append, mode }: EmptyStateProps) => (
-  <div className="flex flex-col items-center justify-center h-full text-center p-4">
+  <div className="flex flex-row items-center justify-center h-full text-center p-4">
     <Image
       src={mode === "dark" ? "/no-bg/logo-dark.png" : "/no-bg/logo-light.png"}
       alt="Dharz AI Logo"
       width={1000}
       height={1000}
-      className="w-[100px] h-auto object-contain"
+      className="w-[70px] h-auto object-cover"
     />
-    <h2 className="text-2xl font-semibold my-4">How can I help you today?</h2>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md">
-      {promptSuggestions.map((prompt, index) => (
-        <Button
-          key={index}
-          variant="outline"
-          className="h-auto flex flex-col items-start text-left p-3"
-          onClick={() =>
-            append({
-              role: "user",
-              content: `${prompt.title} ${prompt.subtitle}`.trim(),
-            })
-          }
-        >
-          <p className="font-semibold">{prompt.title}</p>
-          <p className="text-sm text-muted-foreground">{prompt.subtitle}</p>
-        </Button>
-      ))}
-    </div>
+    <h2 className="text-[2.5rem] font-medium font-montserrat pt-2">
+      Dharz{" "}
+      <span className="font-bold bg-gradient-to-r from-purple-500 to-pink-500 text-transparent bg-clip-text">
+        AI
+      </span>
+    </h2>
   </div>
 );
 
@@ -97,6 +84,11 @@ export function ChatLayout({
   const [currentChatId, setCurrentChatId] = useState(initialChatId);
   const [isWebSearchEnabled, setIsWebSearchEnabled] = useState(false);
   const [isRateLimitModalOpen, setIsRateLimitModalOpen] = useState(false);
+
+  // Scroll state management
+  const [showScrollButton, setShowScrollButton] = useState(false);
+  const [isUserScrolling, setIsUserScrolling] = useState(false);
+  const userScrollTimeoutRef = useRef<NodeJS.Timeout>();
 
   const [imageUrlMap, setImageUrlMap] = useState<Map<string, string | null>>(
     new Map(initialMessages.map((msg) => [msg.id, msg.imageUrl ?? null]))
@@ -144,6 +136,83 @@ export function ChatLayout({
       }
     },
   });
+
+  // Check if scroll button should be visible
+  const checkScrollButton = useCallback(() => {
+    if (!chatContainerRef.current) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+    const isScrollable = scrollHeight > clientHeight;
+    const isNearBottom = scrollTop + clientHeight >= scrollHeight - 50; // 50px threshold
+
+    // Show button only when:
+    // 1. Content is scrollable
+    // 2. User is not at the bottom
+    // 3. There are messages (content is being generated)
+    const shouldShow = isScrollable && !isNearBottom && messages.length > 0;
+
+    setShowScrollButton(shouldShow);
+  }, [messages.length]);
+
+  // Handle scroll events
+  const handleScroll = useCallback(() => {
+    if (!chatContainerRef.current) return;
+
+    // Mark that user is actively scrolling
+    setIsUserScrolling(true);
+
+    // Clear existing timeout
+    if (userScrollTimeoutRef.current) {
+      clearTimeout(userScrollTimeoutRef.current);
+    }
+
+    // Set timeout to reset user scrolling state
+    userScrollTimeoutRef.current = setTimeout(() => {
+      setIsUserScrolling(false);
+    }, 150);
+
+    checkScrollButton();
+  }, [checkScrollButton]);
+
+  // Scroll to bottom function
+  const scrollToBottom = useCallback(() => {
+    if (!chatContainerRef.current) return;
+
+    chatContainerRef.current.scrollTo({
+      top: chatContainerRef.current.scrollHeight,
+      behavior: "smooth",
+    });
+  }, []);
+
+  // Check scroll button visibility when messages change
+  useEffect(() => {
+    checkScrollButton();
+  }, [messages, checkScrollButton]);
+
+  // Set up scroll event listener
+  useEffect(() => {
+    const container = chatContainerRef.current;
+    if (!container) return;
+
+    container.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      if (userScrollTimeoutRef.current) {
+        clearTimeout(userScrollTimeoutRef.current);
+      }
+    };
+  }, [handleScroll]);
+
+  // Handle window resize to recheck scroll button
+  useEffect(() => {
+    const handleResize = () => {
+      checkScrollButton();
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [checkScrollButton]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -234,13 +303,6 @@ export function ChatLayout({
     setUploadedImageUrl(null);
   };
 
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
-    }
-  }, [messages]);
-
   const showWebSearchStatus =
     isLoading &&
     isWebSearchEnabled &&
@@ -267,7 +329,22 @@ export function ChatLayout({
           <EmptyState append={append} mode={theme} />
         )}
       </div>
-      <div className="p-4 md:p-6 bg-background w-full max-w-2xl mx-auto">
+
+      {/* Smart Scroll to Bottom Button */}
+      {showScrollButton && (
+        <div className="absolute bottom-[150px] left-1/2 transform -translate-x-1/2 z-10">
+          <Button
+            onClick={scrollToBottom}
+            size="icon"
+            variant="outline"
+            className="h-10 w-10 rounded-xl shadow-lg bg-background/80 backdrop-blur-sm border-2 hover:bg-background/90 transition-all duration-200"
+          >
+            <ArrowDown className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      <div className="p-4 md:p-6 pt-0 md:pt-4 bg-background w-full max-w-2xl mx-auto">
         <ChatInput
           input={input}
           handleInputChange={handleInputChange}

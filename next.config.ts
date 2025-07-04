@@ -1,9 +1,9 @@
-import type {NextConfig} from 'next';
-import withPWAInit from '@ducanh2912/next-pwa';
+import type { NextConfig } from "next";
+import withPWAInit from "@ducanh2912/next-pwa";
 
 const withPWA = withPWAInit({
-  dest: 'public',
-  disable: process.env.NODE_ENV === 'development',
+  dest: "public",
+  disable: process.env.NODE_ENV === "development",
   register: true,
 });
 
@@ -15,19 +15,20 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  devIndicators: false,
   images: {
     remotePatterns: [
       {
-        protocol: 'https',
-        hostname: 'placehold.co',
-        port: '',
-        pathname: '/**',
+        protocol: "https",
+        hostname: "placehold.co",
+        port: "",
+        pathname: "/**",
       },
       {
-        protocol: 'https',
-        hostname: 'places.googleapis.com',
-        port: '',
-        pathname: '/**',
+        protocol: "https",
+        hostname: "places.googleapis.com",
+        port: "",
+        pathname: "/**",
       },
     ],
   },

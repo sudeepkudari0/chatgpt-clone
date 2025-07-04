@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "./providers";
 import { ThemeProvider } from "./theme-provider";
 import localFont from "next/font/local";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 
 const inter = localFont({
@@ -28,6 +29,11 @@ const aptos = localFont({
 const aptosSerif = localFont({
   src: "../components/fonts/Aptos-Serif.ttf",
   variable: "--font-aptos-serif",
+});
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  variable: "--font-montserrat",
 });
 
 export const metadata: Metadata = {
@@ -57,7 +63,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
       </head>
       <body
-        className={`${inter.variable} ${canela.variable} ${segoe.variable} ${aptos.variable} ${aptosSerif.variable} antialiased h-full font-segoe`}
+        className={`${inter.variable} ${canela.variable} ${segoe.variable} ${aptos.variable} ${aptosSerif.variable} ${montserrat.variable} antialiased h-full font-inter`}
       >
         <AuthProvider>
           <ThemeProvider

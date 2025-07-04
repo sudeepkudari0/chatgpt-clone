@@ -8,6 +8,8 @@ import remarkGfm from "remark-gfm";
 import { Button } from "../ui/button";
 import { useState } from "react";
 import Image from "next/image";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 
 interface ChatMessageProps {
   message: Message;
@@ -41,7 +43,7 @@ export function ChatMessage({ message, imageUrl }: ChatMessageProps) {
       >
         <div
           className={cn(
-            "space-y-2 rounded-lg p-3",
+            "space-y-2 rounded-lg px-3 py-1",
             isAssistant
               ? ""
               : "dark:bg-[#242628] bg-gray-100 dark:text-white text-black"
@@ -59,8 +61,147 @@ export function ChatMessage({ message, imageUrl }: ChatMessageProps) {
               />
             </div>
           )}
-          <div className="prose prose-sm dark:prose-invert text-[17px] md:text-[18px] max-w-none text-inherit prose-p:my-0 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0 prose-table:my-2 prose-table:w-full prose-th:p-2 prose-td:p-2 prose-th:border prose-td:border">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          <div className="prose prose-sm dark:prose-invert text-[17px] md:text-[18px] max-w-none text-inherit">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                // Enhanced code blocks with syntax highlighting
+                code({ node, className, children, ...props }: any) {
+                  const match = /language-(\w+)/.exec(className || "");
+                  const language = match ? match[1] : "";
+                  const isInline = !className?.includes("language-");
+
+                  if (!isInline && language) {
+                    return (
+                      <div className="relative group/code">
+                        <SyntaxHighlighter
+                          style={oneDark}
+                          language={language}
+                          PreTag="div"
+                          customStyle={{
+                            margin: 0,
+                            borderRadius: "0.5rem",
+                            fontSize: "0.875rem",
+                            padding: "1rem",
+                          }}
+                          {...props}
+                        >
+                          {String(children).replace(/\n$/, "")}
+                        </SyntaxHighlighter>
+                        <Button
+                          onClick={() => {
+                            navigator.clipboard.writeText(String(children));
+                          }}
+                          variant="ghost"
+                          size="icon"
+                          className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover/code:opacity-100 transition-opacity"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <code
+                      className="bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono"
+                      {...props}
+                    >
+                      {children}
+                    </code>
+                  );
+                },
+
+                // Enhanced blockquotes
+                blockquote({ children }) {
+                  return (
+                    <blockquote className="border-l-4 border-blue-500 pl-4 py-2 my-4 bg-blue-50 dark:bg-blue-900/20 rounded-r">
+                      {children}
+                    </blockquote>
+                  );
+                },
+
+                // Enhanced tables
+                table({ children }) {
+                  return (
+                    <div className="overflow-x-auto my-4">
+                      <table className="w-full border-collapse border border-gray-300 dark:border-gray-600 rounded-lg">
+                        {children}
+                      </table>
+                    </div>
+                  );
+                },
+
+                th({ children }) {
+                  return (
+                    <th className="border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-4 py-2 text-left font-semibold">
+                      {children}
+                    </th>
+                  );
+                },
+
+                td({ children }) {
+                  return (
+                    <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">
+                      {children}
+                    </td>
+                  );
+                },
+
+                // Enhanced lists
+                ul({ children }) {
+                  return <ul className="space-y-1 my-4 ml-4">{children}</ul>;
+                },
+
+                ol({ children }) {
+                  return <ol className="space-y-1 my-4 ml-4">{children}</ol>;
+                },
+
+                li({ children }) {
+                  return <li className="leading-relaxed">{children}</li>;
+                },
+
+                // Enhanced headings
+                h1({ children }) {
+                  return (
+                    <h1 className="text-2xl font-bold my-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+                      {children}
+                    </h1>
+                  );
+                },
+
+                h2({ children }) {
+                  return (
+                    <h2 className="text-xl font-semibold my-4">{children}</h2>
+                  );
+                },
+
+                h3({ children }) {
+                  return (
+                    <h3 className="text-lg font-semibold my-3">{children}</h3>
+                  );
+                },
+
+                // Enhanced paragraphs
+                p({ children }) {
+                  return <p className="my-3 leading-relaxed">{children}</p>;
+                },
+
+                // Enhanced links
+                a({ href, children }) {
+                  return (
+                    <a
+                      href={href}
+                      className="text-blue-600 dark:text-blue-400 hover:underline"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {children}
+                    </a>
+                  );
+                },
+              }}
+            >
               {message.content}
             </ReactMarkdown>
           </div>

@@ -46,6 +46,10 @@ async function handleRateLimit(req: NextRequest): Promise<NextResponse | null> {
     return new NextResponse("Could not identify user.", { status: 400 });
   }
 
+  if (ip === "::1") {
+    return null;
+  }
+
   const now = new Date();
   const expiresAt = new Date(now.getTime() + RATE_LIMIT_CONFIG.windowMs);
 

@@ -113,7 +113,7 @@ export const SetupPinClient = ({ token }: { token: string }) => {
         });
         // Add a small delay to show the success message
         setTimeout(() => {
-          router.push("/login");
+          router.push(`/login?email=${userEmail}`);
         }, 1500);
       } else {
         toast({

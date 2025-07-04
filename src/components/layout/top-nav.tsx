@@ -89,7 +89,7 @@ export function TopNav({ user, chats }: TopNavProps) {
                     key={item.href}
                     variant={getActiveTab() === item.href ? "default" : "ghost"}
                     className={cn(
-                      "rounded-full px-2 md:px-4 py-2 h-auto text-xs md:text-sm",
+                      "rounded-full px-2 flex items-center justify-center md:px-4 py-2 h-auto text-xs md:text-sm font-bold text-black dark:text-white",
                       getActiveTab() === item.href &&
                         "text-purple-100 bg-purple-700 hover:bg-purple-700 hover:text-purple-100"
                     )}
