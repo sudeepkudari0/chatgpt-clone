@@ -267,9 +267,8 @@ export function ExploreClient() {
           Find Anything Anywhere
         </h1>
         <p className="hidden md:block text-muted-foreground max-w-2xl text-sm md:text-lg">
-          Want a good pizza place near home? Need a nearby doctor, grocery
-          store, or something fun to do this weekend? Just ask Dharz AI — we'll
-          find it for you using live local search.
+          Looking for a restaurant, other services, or fun plans? Dharz AI
+          Explore helps you find it
         </p>
       </div>
 
