@@ -97,7 +97,15 @@ export default function LoginForm() {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="pin">4-Digit PIN</Label>
+            <Label htmlFor="pin" className="flex items-center justify-between">
+              <span>4-Digit PIN</span>
+              <Link
+                href="/fpin"
+                className="text-sm text-blue-600 hover:underline"
+              >
+                Forgot PIN?
+              </Link>
+            </Label>
             <div className="flex justify-center">
               <InputOTP
                 id="pin"

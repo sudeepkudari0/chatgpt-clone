@@ -177,7 +177,7 @@ export function Sidebar({ user, chats, activeChatId }: SidebarProps) {
                 >
                   <Link href={`/chat/${chat.id}`} className="truncate">
                     {!isCollapsed &&
-                      (chat.messages[0]?.content.substring(0, 20) ||
+                      (chat.messages[0]?.content.substring(0, 30) ||
                         "New Chat")}
                   </Link>
                 </button>

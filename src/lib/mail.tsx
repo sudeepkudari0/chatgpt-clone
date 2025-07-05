@@ -181,7 +181,7 @@ export const sendPinSetupEmail = async (
       from: fromEmail,
       to: userEmail,
       replyTo: replyTo,
-      subject: "Dharz AI – Set Up Your Account", // Updated subject
+      subject: "Dharz AI – Set Up Your Account",
       html: `<!DOCTYPE html>
     <html>
     <head>
@@ -286,5 +286,57 @@ export const sendPinSetupEmail = async (
     });
   } catch (error) {
     console.error("Failed to send PIN setup email:", error);
+  }
+};
+
+export const sendPinResetOtpEmail = async (email: string, otp: string) => {
+  try {
+    const logoUrl = process.env.NEXT_PUBLIC_BASE_URL
+      ? `${process.env.NEXT_PUBLIC_BASE_URL}/logo.png`
+      : "https://example.com/default-logo.png";
+
+    await resendClient.emails.send({
+      from: fromEmail,
+      to: email,
+      replyTo: replyTo,
+      subject: "Dharz AI - Your PIN Reset Code",
+      html: `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dharz AI - Reset Your PIN</title> <!-- Updated Title -->
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; line-height: 1.6; background-color: #f4f4f4;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 40px; border-radius: 8px; margin-top: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    <div style="text-align: center; margin-bottom: 10px;">
+      <img src="${logoUrl}" alt="Dharz AI Logo" style="max-width: 120px; height: auto;" /> <!-- Updated Alt Text & Style -->
+    </div>
+
+    <h1 style="color: #2c3e50; font-size: 20px; margin-bottom: 20px; text-align: center;">Your PIN Reset Code</h1> <!-- Updated Heading -->
+
+    <p style="color: #34495e; margin-bottom: 20px; text-align: center;">Please use the 6-digit code below to reset your PIN for your Dharz AI account. This code is valid for 10 minutes.</p> <!-- Updated Message -->
+
+    <div style="background-color: #cfe5fa; padding: 20px; border-radius: 6px; text-align: center; margin: 20px auto; width: fit-content;">
+      <span style="font-size: 26px; font-weight: bold; letter-spacing: 4px; color: #2c3e50;">${otp}</span>
+    </div>
+
+    <p style="color: #34495e; font-size: 14px; text-align: center; margin-top: 30px;">If you did not request a PIN reset, please ignore this email for your security.</p> <!-- Updated Disclaimer -->
+
+    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; text-align: center;">
+      <p style="color: #34495e; font-size: 14px;">Cheers,<br>The Dharz AI Team</p> <!-- Updated Sign-off -->
+    </div>
+
+    <div style="margin-top: 30px; text-align: center; color: #7f8c8d; font-size: 12px;">
+      <p>© ${new Date().getFullYear()} Dharz AI. All rights reserved.</p> <!-- Updated Copyright -->
+    </div>
+  </div>
+</body>
+</html>`,
+    });
+    return true;
+  } catch (error) {
+    console.error("Error sending PIN reset OTP email:", error);
+    return false;
   }
 };

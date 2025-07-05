@@ -39,3 +39,39 @@ export async function sendAccountCreationNotification(
     console.error("Error sending request:", error);
   }
 }
+
+export async function sendPinSetupNotification(
+  userPhoNumber: string,
+  userName: string,
+  setupLink: string
+) {
+  const url = `${waApiBaseUrl}/whatsapp.dharz_ai_pin_setup_notification`;
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": "application/json",
+  };
+
+  const body = JSON.stringify({
+    to: userPhoNumber,
+    lang: "en_US",
+    userName,
+    setupLink,
+  });
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body,
+    });
+
+    if (response.ok) {
+      console.log("Request sent successfully:", await response.json());
+    } else {
+      console.error("Failed to send request:", response);
+    }
+  } catch (error) {
+    console.error("Error sending request:", error);
+  }
+}

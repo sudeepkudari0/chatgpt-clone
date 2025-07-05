@@ -1,13 +1,4 @@
-import {
-  ArrowUp,
-  Paperclip,
-  X,
-  Square,
-  Search,
-  Globe2,
-  Loader2,
-  Plus,
-} from "lucide-react";
+import { ArrowUp, X, Square, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import * as React from "react";
@@ -59,7 +50,6 @@ export function ChatInput({
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
       const scrollHeight = textareaRef.current.scrollHeight;
-      // Limit the height to max 6 lines (approximately 144px)
       const maxHeight = Math.min(scrollHeight, 144);
       textareaRef.current.style.height = `${maxHeight}px`;
     }

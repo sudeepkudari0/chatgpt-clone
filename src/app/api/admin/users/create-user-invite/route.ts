@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import crypto from "crypto";
 import { sendPinSetupEmail } from "@/lib/mail";
+import { sendPinSetupNotification } from "@/actions/whatsapp";
 
 export async function POST(req: Request) {
   try {
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
     const setupLink = `${process.env.NEXT_PUBLIC_BASE_URL}/setup?token=${pinSetupToken}`;
 
     await sendPinSetupEmail(email, name, setupLink);
+    await sendPinSetupNotification(whatsappNumber, name, setupLink);
     return NextResponse.json(
       { message: "Invitation sent successfully.", user },
       { status: 201 }

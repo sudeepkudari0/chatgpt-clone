@@ -87,6 +87,13 @@ model RateLimit {
   expiresAt  DateTime
 }
 
+model Otp {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  otp       String   @unique
+  expiresAt DateTime
+}
+
 enum UserRole {
   USER
   ADMIN
