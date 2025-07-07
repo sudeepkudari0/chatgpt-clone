@@ -18,6 +18,7 @@ import {
 import { useState, useEffect, useCallback, useRef } from "react";
 import { PlaceCard } from "@/components/explore/place-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActiveFilters, FilterControls } from "../filter-controls";
 
 interface Location {
   lat: number;
@@ -90,6 +91,7 @@ export function ExploreClient() {
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Place[]>([]);
+  const [filteredResults, setFilteredResults] = useState<Place[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [location, setLocation] = useState<Location | null>(null);
@@ -99,10 +101,34 @@ export function ExploreClient() {
   const [locationError, setLocationError] = useState(false);
   const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
+    rating: 0,
+    reviewCount: 0,
+  });
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    let newFilteredResults = [...results];
+
+    if (activeFilters.rating > 0) {
+      newFilteredResults = newFilteredResults.filter(
+        (place) => place.rating && place.rating >= activeFilters.rating
+      );
+    }
+
+    if (activeFilters.reviewCount > 0) {
+      newFilteredResults = newFilteredResults.filter(
+        (place) =>
+          place.userRatingCount &&
+          place.userRatingCount >= activeFilters.reviewCount
+      );
+    }
+
+    setFilteredResults(newFilteredResults);
+  }, [results, activeFilters]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -260,6 +286,10 @@ export function ExploreClient() {
     );
   }
 
+  const handleFilterChange = (newFilters: ActiveFilters) => {
+    setActiveFilters(newFilters);
+  };
+
   return (
     <div className="flex-1 space-y-8 p-4 md:p-8 pt-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
       <div className="flex flex-col items-center text-center space-y-2 pt-16">
@@ -295,8 +325,8 @@ export function ExploreClient() {
           </Button>
         </form>
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between w-full gap-2 text-sm text-muted-foreground mb-6">
+          <div className="flex items-center gap-2 w-full">
             {isLocationLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : locationError ? (
@@ -322,6 +352,11 @@ export function ExploreClient() {
               </Button>
             )}
           </div>
+          <FilterControls
+            activeFilters={activeFilters}
+            onFilterChange={handleFilterChange}
+            disabled={isLoading || results.length === 0}
+          />
         </div>
 
         {/* Updated category buttons section with horizontal scroll */}
@@ -398,25 +433,25 @@ export function ExploreClient() {
           </div>
         )}
 
-        {!isLoading && !error && results.length > 0 && (
+        {!isLoading && !error && filteredResults.length > 0 && (
           <>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg md:text-xl font-semibold text-gray-900">
-                {results.length} results for "{query}"
+              <h2 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-white">
+                {filteredResults.length} results for "{query}"
               </h2>
             </div>
             <div
               ref={resultsRef}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             >
-              {results.map((place) => (
+              {filteredResults.map((place) => (
                 <PlaceCard key={place.id} place={place} />
               ))}
             </div>
           </>
         )}
 
-        {!isLoading && !error && results.length === 0 && query && (
+        {!isLoading && !error && filteredResults.length === 0 && query && (
           <div className="text-center py-12">
             <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground text-lg">
