@@ -14,11 +14,14 @@ import {
   CalendarDays,
   MapPin,
   Loader2,
+  Star,
+  MessageSquare,
+  TrendingUp,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { PlaceCard } from "@/components/explore/place-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ActiveFilters, FilterControls } from "../filter-controls";
+import { cn } from "@/lib/utils";
 
 interface Location {
   lat: number;
@@ -101,10 +104,9 @@ export function ExploreClient() {
   const [locationError, setLocationError] = useState(false);
   const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [activeFilters, setActiveFilters] = useState<ActiveFilters>({
-    rating: 0,
-    reviewCount: 0,
-  });
+  const [filterByRating, setFilterByRating] = useState(false);
+  const [filterByReviews, setFilterByReviews] = useState(false);
+  const [filterByTrending, setFilterByTrending] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -113,22 +115,25 @@ export function ExploreClient() {
   useEffect(() => {
     let newFilteredResults = [...results];
 
-    if (activeFilters.rating > 0) {
-      newFilteredResults = newFilteredResults.filter(
-        (place) => place.rating && place.rating >= activeFilters.rating
-      );
-    }
-
-    if (activeFilters.reviewCount > 0) {
+    if (filterByTrending) {
       newFilteredResults = newFilteredResults.filter(
         (place) =>
-          place.userRatingCount &&
-          place.userRatingCount >= activeFilters.reviewCount
+          (place.rating ?? 0) >= 4.0 && (place.userRatingCount ?? 0) >= 100
       );
+    } else {
+      if (filterByRating) {
+        newFilteredResults = newFilteredResults.filter(
+          (place) => (place.rating ?? 0) >= 4.0
+        );
+      }
+      if (filterByReviews) {
+        newFilteredResults = newFilteredResults.filter(
+          (place) => (place.userRatingCount ?? 0) >= 100
+        );
+      }
     }
-
     setFilteredResults(newFilteredResults);
-  }, [results, activeFilters]);
+  }, [results, filterByRating, filterByReviews, filterByTrending]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -205,7 +210,9 @@ export function ExploreClient() {
       setIsLoading(true);
       setError(null);
       setResults([]);
-
+      setFilterByRating(false);
+      setFilterByReviews(false);
+      setFilterByTrending(false);
       try {
         const requestBody = {
           query: searchQuery.trim(),
@@ -286,8 +293,23 @@ export function ExploreClient() {
     );
   }
 
-  const handleFilterChange = (newFilters: ActiveFilters) => {
-    setActiveFilters(newFilters);
+  const handleRatingToggle = () => {
+    setFilterByRating(!filterByRating);
+    if (filterByTrending) setFilterByTrending(false); // Deactivate trending if a specific filter is toggled
+  };
+
+  const handleReviewsToggle = () => {
+    setFilterByReviews(!filterByReviews);
+    if (filterByTrending) setFilterByTrending(false);
+  };
+
+  const handleTrendingToggle = () => {
+    const isActivating = !filterByTrending;
+    setFilterByTrending(isActivating);
+    if (isActivating) {
+      setFilterByRating(false);
+      setFilterByReviews(false);
+    }
   };
 
   return (
@@ -352,11 +374,6 @@ export function ExploreClient() {
               </Button>
             )}
           </div>
-          <FilterControls
-            activeFilters={activeFilters}
-            onFilterChange={handleFilterChange}
-            disabled={isLoading || results.length === 0}
-          />
         </div>
 
         {/* Updated category buttons section with horizontal scroll */}
@@ -387,6 +404,43 @@ export function ExploreClient() {
             display: none;
           }
         `}</style>
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2 md:grid md:grid-cols-6 md:overflow-visible md:pb-0">
+            <Button
+              variant={filterByRating ? "secondary" : "outline"}
+              onClick={handleRatingToggle}
+              disabled={isLoading || results.length === 0}
+              className={cn(
+                "gap-2 dark:border-gray-700 border-gray-200",
+                filterByRating && "bg-blue-500 dark:bg-blue-600 text-white"
+              )}
+            >
+              <Star className="h-4 w-4" /> 4.0+ Stars
+            </Button>
+            <Button
+              variant={filterByReviews ? "secondary" : "outline"}
+              onClick={handleReviewsToggle}
+              disabled={isLoading || results.length === 0}
+              className={cn(
+                "gap-2 dark:border-gray-700 border-gray-200",
+                filterByReviews && "bg-blue-500 dark:bg-blue-600 text-white"
+              )}
+            >
+              <MessageSquare className="h-4 w-4" /> 100+ Reviews
+            </Button>
+            <Button
+              variant={filterByTrending ? "secondary" : "outline"}
+              onClick={handleTrendingToggle}
+              disabled={isLoading || results.length === 0}
+              className={cn(
+                "gap-2 dark:border-gray-700 border-gray-200",
+                filterByTrending && "bg-blue-500 dark:bg-blue-600 text-white"
+              )}
+            >
+              <TrendingUp className="h-4 w-4" /> Trending Picks
+            </Button>
+          </div>
+        </div>
       </Card>
 
       <div className="max-w-7xl mx-auto">

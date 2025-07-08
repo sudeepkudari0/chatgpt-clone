@@ -44,20 +44,22 @@ interface EmptyStateProps {
 }
 
 const EmptyState = ({ append, mode }: EmptyStateProps) => (
-  <div className="flex flex-row items-center justify-center h-full text-center p-4">
-    <Image
-      src={mode === "dark" ? "/no-bg/logo-dark.png" : "/no-bg/logo-light.png"}
-      alt="Dharz AI Logo"
-      width={1000}
-      height={1000}
-      className="w-[70px] h-auto object-cover"
-    />
-    <h2 className="text-[2.5rem] font-medium font-montserrat pt-2">
-      Dharz{" "}
-      <span className="font-bold bg-gradient-to-r from-purple-500 to-pink-500 text-transparent bg-clip-text">
-        AI
-      </span>
-    </h2>
+  <div className="flex flex-col items-center justify-center text-center space-y-8">
+    <div className="flex flex-row items-center justify-center">
+      <Image
+        src={mode === "dark" ? "/no-bg/logo-dark.png" : "/no-bg/logo-light.png"}
+        alt="Dharz AI Logo"
+        width={1000}
+        height={1000}
+        className="w-[70px] h-auto object-cover"
+      />
+      <h2 className="text-[2.5rem] font-medium font-montserrat pt-2">
+        Dharz{" "}
+        <span className="font-bold bg-gradient-to-r from-purple-500 to-pink-500 text-transparent bg-clip-text">
+          AI
+        </span>
+      </h2>
+    </div>
   </div>
 );
 
@@ -85,7 +87,6 @@ export function ChatLayout({
   const [isWebSearchEnabled, setIsWebSearchEnabled] = useState(false);
   const [isRateLimitModalOpen, setIsRateLimitModalOpen] = useState(false);
 
-  // Scroll state management
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [isUserScrolling, setIsUserScrolling] = useState(false);
   const userScrollTimeoutRef = useRef<NodeJS.Timeout>();
@@ -137,36 +138,27 @@ export function ChatLayout({
     },
   });
 
-  // Check if scroll button should be visible
   const checkScrollButton = useCallback(() => {
     if (!chatContainerRef.current) return;
 
     const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
     const isScrollable = scrollHeight > clientHeight;
-    const isNearBottom = scrollTop + clientHeight >= scrollHeight - 50; // 50px threshold
+    const isNearBottom = scrollTop + clientHeight >= scrollHeight - 50;
 
-    // Show button only when:
-    // 1. Content is scrollable
-    // 2. User is not at the bottom
-    // 3. There are messages (content is being generated)
     const shouldShow = isScrollable && !isNearBottom && messages.length > 0;
 
     setShowScrollButton(shouldShow);
   }, [messages.length]);
 
-  // Handle scroll events
   const handleScroll = useCallback(() => {
     if (!chatContainerRef.current) return;
 
-    // Mark that user is actively scrolling
     setIsUserScrolling(true);
 
-    // Clear existing timeout
     if (userScrollTimeoutRef.current) {
       clearTimeout(userScrollTimeoutRef.current);
     }
 
-    // Set timeout to reset user scrolling state
     userScrollTimeoutRef.current = setTimeout(() => {
       setIsUserScrolling(false);
     }, 150);
@@ -174,7 +166,6 @@ export function ChatLayout({
     checkScrollButton();
   }, [checkScrollButton]);
 
-  // Scroll to bottom function
   const scrollToBottom = useCallback(() => {
     if (!chatContainerRef.current) return;
 
@@ -184,12 +175,10 @@ export function ChatLayout({
     });
   }, []);
 
-  // Check scroll button visibility when messages change
   useEffect(() => {
     checkScrollButton();
   }, [messages, checkScrollButton]);
 
-  // Set up scroll event listener
   useEffect(() => {
     const container = chatContainerRef.current;
     if (!container) return;
@@ -204,7 +193,6 @@ export function ChatLayout({
     };
   }, [handleScroll]);
 
-  // Handle window resize to recheck scroll button
   useEffect(() => {
     const handleResize = () => {
       checkScrollButton();
@@ -309,28 +297,75 @@ export function ChatLayout({
     messages.length > 0 &&
     messages[messages.length - 1]?.role === "user";
 
+  const hasMessages = messages.length > 0;
+
+  if (!hasMessages) {
+    return (
+      <div className="relative flex flex-col h-full">
+        <div className="flex-1 flex flex-col items-center justify-center p-4 md:p-6 space-y-8">
+          <EmptyState append={append} mode={theme} />
+
+          <div className="w-full max-w-2xl">
+            <ChatInput
+              input={input}
+              handleInputChange={handleInputChange}
+              handleSubmit={handleSubmit}
+              isLoading={isLoading}
+              isUploading={isUploading}
+              stop={stop}
+              filePreview={filePreview}
+              onFileChange={handleFileChange}
+              onFileRemove={onFileRemove}
+              isWebSearchEnabled={isWebSearchEnabled}
+              onWebSearchChange={setIsWebSearchEnabled}
+            />
+            <p className="hidden md:block text-center text-xs text-muted-foreground pt-2">
+              Dharz AI can make mistakes. Consider checking important
+              information.
+            </p>
+          </div>
+        </div>
+
+        <AlertDialog open={isRateLimitModalOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>You've Reached the Free Limit</AlertDialogTitle>
+              <AlertDialogDescription>
+                Thanks for trying out Dharz AI! To continue your conversation
+                without limits, please log in or create an account.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogAction
+                onClick={() => router.push("/login")}
+                className="w-full"
+              >
+                <LogIn className="mr-2 h-4 w-4" />
+                Login to Continue
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex flex-col h-full">
       <div
         ref={chatContainerRef}
         className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 pt-20 md:pt-[150px]"
       >
-        {messages.length > 0 ? (
-          <>
-            {showWebSearchStatus && (
-              <div className="flex items-center justify-center gap-2 text-muted-foreground animate-in fade-in duration-500">
-                <Search className="h-4 w-4 animate-spin" />
-                <span>Searching the web...</span>
-              </div>
-            )}
-            <ChatMessages messages={messages} imageUrlMap={imageUrlMap} />
-          </>
-        ) : (
-          <EmptyState append={append} mode={theme} />
+        {showWebSearchStatus && (
+          <div className="flex items-center justify-center gap-2 text-muted-foreground animate-in fade-in duration-500">
+            <Search className="h-4 w-4 animate-spin" />
+            <span>Searching the web...</span>
+          </div>
         )}
+        <ChatMessages messages={messages} imageUrlMap={imageUrlMap} />
       </div>
 
-      {/* Smart Scroll to Bottom Button */}
+      {}
       {showScrollButton && (
         <div className="absolute bottom-[150px] left-1/2 transform -translate-x-1/2 z-10">
           <Button
@@ -362,6 +397,7 @@ export function ChatLayout({
           Dharz AI can make mistakes. Consider checking important information.
         </p>
       </div>
+
       <AlertDialog open={isRateLimitModalOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

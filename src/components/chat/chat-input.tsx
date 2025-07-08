@@ -139,7 +139,7 @@ export function ChatInput({
                     disabled={isLoading || isUploading}
                     aria-label="Attach file"
                   >
-                    <Plus className="h-4 w-4 text-black" />
+                    <Plus className="h-4 w-4 text-black dark:text-white" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -167,7 +167,7 @@ export function ChatInput({
                   >
                     <IoIosGlobe
                       className={cn(
-                        "h-4 w-4 transition-transform duration-200",
+                        "h-4 w-4 transition-transform duration-200 text-black dark:text-white",
                         isWebSearchEnabled && "scale-110"
                       )}
                     />
@@ -175,7 +175,7 @@ export function ChatInput({
                 </TooltipTrigger>
                 <TooltipContent>
                   <div className="flex items-center gap-2">
-                    <IoIosGlobe className="h-4 w-4" />
+                    <IoIosGlobe className="h-4 w-4 text-black dark:text-white" />
                     <span>
                       {isWebSearchEnabled ? "Disable" : "Enable"} Web Search
                     </span>
