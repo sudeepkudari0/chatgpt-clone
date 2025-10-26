@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import moment from "moment-timezone";
 
 export async function POST(req: NextRequest) {
-  const { query, location } = await req.json();
+  const { query, location, timezone } = await req.json();
 
   if (!query) {
     return NextResponse.json({ error: "Query is required" }, { status: 400 });
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
         "X-Goog-FieldMask":
-          "places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri,places.photos,places.id,places.reviews,places.googleMapsUri,places.currentOpeningHours,places.regularOpeningHours,places.internationalPhoneNumber,places.nationalPhoneNumber,places.currentSecondaryOpeningHours",
+          "places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.websiteUri,places.photos,places.id,places.reviews,places.googleMapsUri,places.currentOpeningHours,places.regularOpeningHours,places.internationalPhoneNumber,places.nationalPhoneNumber,places.currentSecondaryOpeningHours,places.location,places.utcOffsetMinutes",
       },
       body: JSON.stringify(requestBody),
     });
@@ -104,19 +105,49 @@ export async function POST(req: NextRequest) {
         return schedule;
       };
 
+      // Get timezone for the place
+      const getPlaceTimezone = () => {
+        // Priority 1: Use browser timezone if provided
+        if (timezone) {
+          return timezone;
+        }
+
+        // Priority 2: Use place's UTC offset if available
+        if (place.utcOffsetMinutes !== undefined) {
+          // Convert UTC offset to timezone string
+          const offsetHours = Math.floor(Math.abs(place.utcOffsetMinutes) / 60);
+          const offsetMinutes = Math.abs(place.utcOffsetMinutes) % 60;
+          const sign = place.utcOffsetMinutes >= 0 ? "+" : "-";
+          return `Etc/GMT${sign}${offsetHours}`;
+        }
+
+        // Priority 3: Guess timezone from coordinates
+        if (place.location) {
+          return moment.tz.guess(); // Use moment's timezone guessing as fallback
+        }
+
+        // Default fallback
+        return moment.tz.guess();
+      };
+
       // Check if currently open
       const isCurrentlyOpen = () => {
-        if (!place.currentOpeningHours) return null;
+        if (!place.currentOpeningHours || !place.currentOpeningHours.periods) {
+          return null;
+        }
 
-        const now = new Date();
-        const dayIndex = now.getDay();
-        const currentTime = now.getHours() * 100 + now.getMinutes();
+        const placeTimezone = getPlaceTimezone();
+        const now = moment().tz(placeTimezone);
+        const dayIndex = now.day(); // 0 = Sunday, 1 = Monday, etc.
+        const currentTime = now.hour() * 100 + now.minute();
 
-        const todayPeriods = place.currentOpeningHours.periods?.filter(
+        const todayPeriods = place.currentOpeningHours.periods.filter(
           (period: any) => period.open?.day === dayIndex
         );
 
-        if (!todayPeriods || todayPeriods.length === 0) return false;
+        if (!todayPeriods || todayPeriods.length === 0) {
+          return false;
+        }
 
         return todayPeriods.some((period: any) => {
           const openTime =
@@ -124,36 +155,33 @@ export async function POST(req: NextRequest) {
           const closeTime =
             (period.close?.hour || 0) * 100 + (period.close?.minute || 0);
 
-          if (closeTime < openTime) {
-            // Spans midnight
-            return currentTime >= openTime || currentTime <= closeTime;
+          // Handle 24-hour operation
+          if (!period.close) {
+            return true;
           }
-          return currentTime >= openTime && currentTime <= closeTime;
+
+          if (closeTime < openTime) {
+            // Spans midnight (e.g., 22:00 - 06:00)
+            return currentTime >= openTime || currentTime < closeTime;
+          }
+          // Normal case (e.g., 07:00 - 15:00)
+          return currentTime >= openTime && currentTime < closeTime;
         });
       };
 
       return {
         ...place,
         photoUrl,
-        // Replace the original photos array with processed photos that have complete URLs
         photos: processedPhotos,
-
-        // Rating information
         rating: place.rating || null,
-        totalRating: 5, // Google ratings are always out of 5
+        totalRating: 5,
         userRatingCount: place.userRatingCount || 0,
-
-        // Contact information
         phoneNumber:
           place.internationalPhoneNumber || place.nationalPhoneNumber || null,
-
-        // Opening hours
         openingHours: processOpeningHours(
           place.currentOpeningHours || place.regularOpeningHours
         ),
         isCurrentlyOpen: isCurrentlyOpen(),
-
-        // Reviews (first few reviews)
         reviewsCount: place.userRatingCount || 0,
         reviews: place.reviews || [],
       };

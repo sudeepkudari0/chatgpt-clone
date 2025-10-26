@@ -22,6 +22,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { PlaceCard } from "@/components/explore/place-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import moment from "moment-timezone";
 
 interface Location {
   lat: number;
@@ -217,6 +218,7 @@ export function ExploreClient() {
         const requestBody = {
           query: searchQuery.trim(),
           location: location,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         };
 
         const response = await fetch("/api/places", {
