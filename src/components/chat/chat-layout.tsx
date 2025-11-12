@@ -48,15 +48,15 @@ const EmptyState = ({ append, mode }: EmptyStateProps) => (
     <div className="flex flex-row items-center justify-center">
       <Image
         src={mode === "dark" ? "/no-bg/logo-dark.png" : "/no-bg/logo-light.png"}
-        alt="Dharz AI Logo"
+        alt="Chat-Gpt Clone Logo"
         width={1000}
         height={1000}
         className="w-[70px] h-auto object-cover"
       />
       <h2 className="text-[2.5rem] font-medium font-montserrat pt-2">
-        Dharz{" "}
+        Chat-Gpt{" "}
         <span className="font-bold bg-gradient-to-r from-purple-500 to-pink-500 text-transparent bg-clip-text">
-          AI
+          Clone
         </span>
       </h2>
     </div>
@@ -320,7 +320,7 @@ export function ChatLayout({
               onWebSearchChange={setIsWebSearchEnabled}
             />
             <p className="hidden md:block text-center text-xs text-muted-foreground pt-2">
-              Dharz AI can make mistakes. Consider checking important
+              Chat-Gpt Clone can make mistakes. Consider checking important
               information.
             </p>
           </div>
@@ -331,8 +331,8 @@ export function ChatLayout({
             <AlertDialogHeader>
               <AlertDialogTitle>You've Reached the Free Limit</AlertDialogTitle>
               <AlertDialogDescription>
-                Thanks for trying out Dharz AI! To continue your conversation
-                without limits, please log in or create an account.
+                Thanks for trying out Chat-Gpt Clone! To continue your
+                conversation without limits, please log in or create an account.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -394,7 +394,8 @@ export function ChatLayout({
           onWebSearchChange={setIsWebSearchEnabled}
         />
         <p className="hidden md:block text-center text-xs text-muted-foreground pt-2">
-          Dharz AI can make mistakes. Consider checking important information.
+          Chat-Gpt Clone can make mistakes. Consider checking important
+          information.
         </p>
       </div>
 
@@ -403,8 +404,8 @@ export function ChatLayout({
           <AlertDialogHeader>
             <AlertDialogTitle>You've Reached the Free Limit</AlertDialogTitle>
             <AlertDialogDescription>
-              Thanks for trying out Dharz AI! To continue your conversation
-              without limits, please log in or create an account.
+              Thanks for trying out Chat-Gpt Clone! To continue your
+              conversation without limits, please log in or create an account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

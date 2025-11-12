@@ -4,7 +4,7 @@ import { Resend } from "resend";
 
 const resendClient = new Resend(process.env.RESEND_API_KEY);
 
-const fromEmail = "Dharz AI <admin@mail.thinkroman.com>";
+const fromEmail = "Chat-Gpt Clone <admin@mail.thinkroman.com>";
 const replyTo = "admin@mail.thinkroman.com";
 
 export const sendAccountCreationEmail = async (
@@ -22,13 +22,13 @@ export const sendAccountCreationEmail = async (
       from: fromEmail,
       to: userEmail,
       replyTo: replyTo,
-      subject: "Dharz AI – Account Created!",
+      subject: "Chat-Gpt Clone – Account Created!",
       html: `<!DOCTYPE html>
   <html>
   <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Dharz AI – Account Created</title>
+      <title>Chat-Gpt Clone – Account Created</title>
       <style>
           body {
               font-family: 'Helvetica Neue', Arial, sans-serif;
@@ -125,10 +125,10 @@ export const sendAccountCreationEmail = async (
       <div class="container">
           <div class="email-wrapper">
               <div class="logo">
-                  <img src="${logoUrl}" alt="Dharz AI Logo">
+                  <img src="${logoUrl}" alt="Chat-Gpt Clone Logo">
               </div>
               <div class="content">
-                  <h1>Welcome to Dharz AI!</h1>
+                  <h1>Welcome to Chat-Gpt Clone!</h1>
                   <p class="message">Dear ${userName}, your account has been successfully created.</p>
   
                   <div class="login-details">
@@ -154,8 +154,8 @@ export const sendAccountCreationEmail = async (
               </div>
               <div class="footer">
                   <p>Cheers,</p>
-                  <p>The Dharz AI Team</p>
-                  <p>&copy; 2025 Dharz AI. All rights reserved.</p>
+                  <p>The Chat-Gpt Clone Team</p>
+                  <p>&copy; 2025 Chat-Gpt Clone. All rights reserved.</p>
               </div>
           </div>
       </div>
@@ -181,13 +181,13 @@ export const sendPinSetupEmail = async (
       from: fromEmail,
       to: userEmail,
       replyTo: replyTo,
-      subject: "Dharz AI – Set Up Your Account",
+      subject: "Chat-Gpt Clone – Set Up Your Account",
       html: `<!DOCTYPE html>
     <html>
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Dharz AI – Set Up Your Account</title>
+        <title>Chat-Gpt Clone – Set Up Your Account</title>
         <style>
             body {
                 font-family: 'Helvetica Neue', Arial, sans-serif;
@@ -259,11 +259,11 @@ export const sendPinSetupEmail = async (
         <div class="container">
             <div class="email-wrapper">
                 <div class="logo">
-                    <img src="${logoUrl}" alt="Dharz AI Logo">
+                    <img src="${logoUrl}" alt="Chat-Gpt Clone Logo">
                 </div>
                 <div class="content">
                     <h1>It's Time to Set Up Your Account!</h1>
-                    <p class="message">Dear ${userName}, your Dharz AI account is ready. Please complete the final step by creating a secure 4-digit PIN.</p>
+                    <p class="message">Dear ${userName}, your Chat-Gpt Clone account is ready. Please complete the final step by creating a secure 4-digit PIN.</p>
     
                     <!-- The main call-to-action block for setting up the PIN -->
                     <div class="access-methods">
@@ -276,8 +276,8 @@ export const sendPinSetupEmail = async (
                 </div>
                 <div class="footer">
                     <p>Cheers,</p>
-                    <p>The Dharz AI Team</p>
-                    <p>© 2025 Dharz AI. All rights reserved.</p>
+                    <p>The Chat-Gpt Clone Team</p>
+                    <p>© 2025 Chat-Gpt Clone. All rights reserved.</p>
                 </div>
             </div>
         </div>
@@ -299,23 +299,23 @@ export const sendPinResetOtpEmail = async (email: string, otp: string) => {
       from: fromEmail,
       to: email,
       replyTo: replyTo,
-      subject: "Dharz AI - Your PIN Reset Code",
+      subject: "Chat-Gpt Clone - Your PIN Reset Code",
       html: `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dharz AI - Reset Your PIN</title> <!-- Updated Title -->
+  <title>Chat-Gpt Clone - Reset Your PIN</title> <!-- Updated Title -->
 </head>
 <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; line-height: 1.6; background-color: #f4f4f4;">
   <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 40px; border-radius: 8px; margin-top: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
     <div style="text-align: center; margin-bottom: 10px;">
-      <img src="${logoUrl}" alt="Dharz AI Logo" style="max-width: 120px; height: auto;" /> <!-- Updated Alt Text & Style -->
+      <img src="${logoUrl}" alt="Chat-Gpt Clone Logo" style="max-width: 120px; height: auto;" /> <!-- Updated Alt Text & Style -->
     </div>
 
     <h1 style="color: #2c3e50; font-size: 20px; margin-bottom: 20px; text-align: center;">Your PIN Reset Code</h1> <!-- Updated Heading -->
 
-    <p style="color: #34495e; margin-bottom: 20px; text-align: center;">Please use the 6-digit code below to reset your PIN for your Dharz AI account. This code is valid for 10 minutes.</p> <!-- Updated Message -->
+    <p style="color: #34495e; margin-bottom: 20px; text-align: center;">Please use the 6-digit code below to reset your PIN for your Chat-Gpt Clone account. This code is valid for 10 minutes.</p> <!-- Updated Message -->
 
     <div style="background-color: #cfe5fa; padding: 20px; border-radius: 6px; text-align: center; margin: 20px auto; width: fit-content;">
       <span style="font-size: 26px; font-weight: bold; letter-spacing: 4px; color: #2c3e50;">${otp}</span>
@@ -324,11 +324,11 @@ export const sendPinResetOtpEmail = async (email: string, otp: string) => {
     <p style="color: #34495e; font-size: 14px; text-align: center; margin-top: 30px;">If you did not request a PIN reset, please ignore this email for your security.</p> <!-- Updated Disclaimer -->
 
     <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; text-align: center;">
-      <p style="color: #34495e; font-size: 14px;">Cheers,<br>The Dharz AI Team</p> <!-- Updated Sign-off -->
+      <p style="color: #34495e; font-size: 14px;">Cheers,<br>The Chat-Gpt Clone Team</p> <!-- Updated Sign-off -->
     </div>
 
     <div style="margin-top: 30px; text-align: center; color: #7f8c8d; font-size: 12px;">
-      <p>© ${new Date().getFullYear()} Dharz AI. All rights reserved.</p> <!-- Updated Copyright -->
+      <p>© ${new Date().getFullYear()} Chat-Gpt Clone. All rights reserved.</p> <!-- Updated Copyright -->
     </div>
   </div>
 </body>

@@ -44,7 +44,7 @@ export default async function SharePage({ params }: SharePageProps) {
         <div className="flex items-center gap-2">
           <Image
             src="/logo.png"
-            alt="Dharz AI Logo"
+            alt="Chat-Gpt Clone Logo"
             width={1000}
             height={1000}
             className="w-[150px] h-auto"

@@ -1,1 +1,1 @@
-# Dharz AI
+# Chat-Gpt Clone

@@ -1,6 +1,6 @@
 {
-  "name": "Dharz AI",
-  "short_name": "DharzAI",
+  "name": "Chat-Gpt Clone",
+  "short_name": "Chat-Gpt-Clone",
   "description": "The Intuitive AI Assistant",
   "start_url": "/",
   "display": "standalone",

@@ -14,8 +14,8 @@ export async function POST() {
       return new NextResponse("Admin account already exists.", { status: 409 });
     }
 
-    const adminEmail = "admin@thinkroman.com";
-    const adminPin = "1234";
+    const adminEmail = "admin@gmail.com";
+    const adminPin = "0209";
 
     if (!adminEmail || !adminPin) {
       throw new Error(

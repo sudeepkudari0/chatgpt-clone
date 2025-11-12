@@ -321,7 +321,7 @@ export function ExploreClient() {
           Find Anything Anywhere
         </h1>
         <p className="hidden md:block text-muted-foreground max-w-2xl text-sm md:text-lg">
-          Looking for a restaurant, other services, or fun plans? Dharz AI
+          Looking for a restaurant, other services, or fun plans? Chat-Gpt Clone
           Explore helps you find it
         </p>
       </div>

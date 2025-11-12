@@ -166,7 +166,7 @@ export default function ForgotPinPage() {
           <Link href="/" className="mb-4 inline-block">
             <Image
               src="/logo.png"
-              alt="Dharz AI"
+              alt="Chat-Gpt Clone"
               width={120}
               height={28}
               className="mx-auto"

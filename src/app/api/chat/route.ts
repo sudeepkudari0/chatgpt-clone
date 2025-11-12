@@ -304,6 +304,7 @@ export async function POST(req: NextRequest) {
       onFinish: async ({ text }) => {
         if (userId && chat?.id) {
           try {
+            console.log("Saving assistant message");
             await prisma.message.create({
               data: {
                 chatId: chat.id,
@@ -312,6 +313,7 @@ export async function POST(req: NextRequest) {
                 imageUrl: imageUrl || null,
               },
             });
+            console.log("Assistant message saved");
           } catch (error) {
             console.error("❌ Error saving assistant message:", error);
           }

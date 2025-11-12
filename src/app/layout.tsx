@@ -37,7 +37,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "Dharz AI",
+  title: "Chat-Gpt Clone",
   description: "The Intuitive AI Assistant",
   manifest: "/manifest.json",
 };

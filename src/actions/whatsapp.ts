@@ -9,7 +9,7 @@ export async function sendAccountCreationNotification(
   userName: string,
   email: string
 ) {
-  const url = `${waApiBaseUrl}/whatsapp.dharz_ai_account_created_notification`;
+  const url = `${waApiBaseUrl}/whatsapp.chat_gpt_clone_account_created_notification`;
 
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -45,7 +45,7 @@ export async function sendPinSetupNotification(
   userName: string,
   setupLink: string
 ) {
-  const url = `${waApiBaseUrl}/whatsapp.dharz_ai_pin_setup_notification`;
+  const url = `${waApiBaseUrl}/whatsapp.chat_gpt_clone_pin_setup_notification`;
 
   const headers = {
     Authorization: `Bearer ${token}`,

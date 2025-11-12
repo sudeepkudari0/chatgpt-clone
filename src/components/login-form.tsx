@@ -69,15 +69,6 @@ export default function LoginForm() {
     <div className="flex min-h-screen w-full items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center mb-8">
-          <Link href="/" className="mb-4">
-            <Image
-              src="/logo.png"
-              alt="Dharz AI"
-              width={150}
-              height={35}
-              className="h-auto w-[150px] rounded"
-            />
-          </Link>
           <h2 className="text-2xl font-bold tracking-tight">Welcome Back</h2>
           <p className="text-sm text-muted-foreground">
             Sign in with your email and 4-digit PIN.

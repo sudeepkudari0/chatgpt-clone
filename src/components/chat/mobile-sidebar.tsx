@@ -140,7 +140,7 @@ export function MobileSidebar({
             >
               <Image
                 src="/logo.png"
-                alt="Dharz AI"
+                alt="Chat-Gpt Clone"
                 width={1000}
                 height={100}
                 className="h-auto w-[150px] mr-2 rounded"
