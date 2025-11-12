@@ -109,6 +109,7 @@ export function ChatLayout({
     api: "/api/chat",
     initialMessages: initialMessages.map(({ imageUrl, ...rest }) => rest),
     onResponse: (response) => {
+      console.log("🔵 Chat response status:", response.status);
       if (response.status === 429) {
         setIsRateLimitModalOpen(true);
         const lastUserMessageIndex = messages.findLastIndex(
@@ -122,6 +123,16 @@ export function ChatLayout({
       if (response.status === 401) {
         console.error("Unauthorized");
       }
+
+      if (response.status !== 200) {
+        console.error(
+          "❌ Non-200 response:",
+          response.status,
+          response.statusText
+        );
+        response.text().then((text) => console.error("Response body:", text));
+      }
+
       const newChatId = response.headers.get("X-Chat-ID");
       if (user) {
         if (!currentChatId && newChatId) {
@@ -131,7 +142,11 @@ export function ChatLayout({
         }
       }
     },
-    onFinish: () => {
+    onError: (error) => {
+      console.error("❌ Chat error:", error);
+    },
+    onFinish: (message) => {
+      console.log("✅ Chat finished, message:", message);
       if (!currentChatId) {
         router.refresh();
       }

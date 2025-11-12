@@ -9,19 +9,16 @@ generator client {
 }
 
 model User {
-  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
-  name                String?
-  email               String    @unique
-  whatsappNumber      String?
-  emailVerified       DateTime?
-  image               String?
-  pin                 String?
-  pinSetupToken       String?   @unique
-  pinSetupTokenExpiry DateTime?
-  role                UserRole  @default(USER)
-  accounts            Account[]
-  sessions            Session[]
-  chats               Chat[]
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  name          String?
+  email         String    @unique
+  password      String?
+  emailVerified DateTime?
+  image         String?
+  role          UserRole  @default(USER)
+  accounts      Account[]
+  sessions      Session[]
+  chats         Chat[]
 }
 
 model Account {
@@ -85,13 +82,6 @@ model RateLimit {
   identifier String   @unique
   count      Int      @default(1)
   expiresAt  DateTime
-}
-
-model Otp {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  email     String   @unique
-  otp       String   @unique
-  expiresAt DateTime
 }
 
 enum UserRole {

@@ -13,10 +13,10 @@ export const authConfig = {
 
       credentials: {
         email: { label: "Email", type: "email" },
-        pin: { label: "PIN", type: "password" },
+        password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials.pin) {
+        if (!credentials?.email || !credentials.password) {
           return null;
         }
 
@@ -24,16 +24,16 @@ export const authConfig = {
           where: { email: credentials.email as string },
         });
 
-        if (!user || !user.pin) {
+        if (!user || !user.password) {
           return null;
         }
 
-        const isPinValid = await bcrypt.compare(
-          credentials.pin as string,
-          user.pin
+        const isPasswordValid = await bcrypt.compare(
+          credentials.password as string,
+          user.password
         );
 
-        if (isPinValid) {
+        if (isPasswordValid) {
           return user;
         }
 

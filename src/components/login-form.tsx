@@ -8,14 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import Image from "next/image";
-
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
-// import { CreateInitialAdmin } from "@/components/admin/create-admin";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -23,7 +16,7 @@ export default function LoginForm() {
   const searchParams = useSearchParams();
   const emailFromParams = searchParams.get("email");
   const [email, setEmail] = useState(emailFromParams || "");
-  const [pin, setPin] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -35,11 +28,11 @@ export default function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (pin.length < 4) {
+    if (!password) {
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: "Please enter a 4-digit PIN.",
+        description: "Please enter your password.",
       });
       return;
     }
@@ -49,7 +42,7 @@ export default function LoginForm() {
     const result = await signIn("credentials", {
       redirect: false,
       email,
-      pin,
+      password,
     });
 
     if (result?.error) {
@@ -57,7 +50,7 @@ export default function LoginForm() {
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: "Invalid email or PIN. Please try again.",
+        description: "Invalid email or password. Please try again.",
       });
     } else {
       router.push("/");
@@ -71,7 +64,7 @@ export default function LoginForm() {
         <div className="flex flex-col items-center text-center mb-8">
           <h2 className="text-2xl font-bold tracking-tight">Welcome Back</h2>
           <p className="text-sm text-muted-foreground">
-            Sign in with your email and 4-digit PIN.
+            Sign in with your email and password.
           </p>
         </div>
         <form onSubmit={handleSubmit} className="grid gap-6">
@@ -88,38 +81,28 @@ export default function LoginForm() {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="pin" className="flex items-center justify-between">
-              <span>4-Digit PIN</span>
-              <Link
-                href="/fpin"
-                className="text-sm text-blue-600 hover:underline"
-              >
-                Forgot PIN?
-              </Link>
-            </Label>
-            <div className="flex justify-center">
-              <InputOTP
-                id="pin"
-                maxLength={4}
-                value={pin}
-                onChange={(value) => setPin(value)}
-                disabled={isLoading}
-              >
-                <InputOTPGroup>
-                  <InputOTPSlot index={0} />
-                  <InputOTPSlot index={1} />
-                  <InputOTPSlot index={2} />
-                  <InputOTPSlot index={3} />
-                </InputOTPGroup>
-              </InputOTP>
-            </div>
+            <Label htmlFor="password">Password</Label>
+            <PasswordInput
+              id="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isLoading}
+              required
+            />
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? "Logging in..." : "Sign In"}
           </Button>
+          <div className="text-center text-sm">
+            <span className="text-muted-foreground">
+              Don't have an account?{" "}
+            </span>
+            <Link href="/signup" className="text-primary hover:underline">
+              Sign up
+            </Link>
+          </div>
         </form>
       </div>
-      {/* <CreateInitialAdmin /> */}
     </div>
   );
 }

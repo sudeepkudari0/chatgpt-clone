@@ -6,8 +6,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { Chat } from "@prisma/client";
 import { SYSTEM_PROMPTS } from "@/constants/system-prompts";
 
-const openai = createOpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+const chutes = createOpenAI({
+  apiKey: process.env.CHUTES_API_KEY,
+  baseURL: process.env.CHUTES_API_BASE_URL || "https://api.chutes.ai/v1",
 });
 
 const baseSystemPrompt = SYSTEM_PROMPTS.DEFAULT;
@@ -249,6 +250,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Validate Chutes AI configuration
+    if (!process.env.CHUTES_API_KEY) {
+      console.error("❌ CHUTES_API_KEY is not set");
+      return NextResponse.json(
+        { error: "CHUTES_API_KEY is not configured" },
+        { status: 500 }
+      );
+    }
+
     const session = await auth();
     const userId = session?.user?.id;
 
@@ -279,12 +289,42 @@ export async function POST(req: NextRequest) {
     const userMessageContent = extractUserMessageContent(messages);
 
     const toolConfig = isWebSearchEnabled
-      ? { web_search: openai.tools.webSearchPreview() }
+      ? { web_search: chutes.tools.webSearchPreview() }
       : undefined;
 
+    // Use Chutes AI model - adjust model name based on Chutes AI's available models
+    const modelName = process.env.CHUTES_MODEL_NAME || "gpt-4o";
+    console.log(`🔵 Using Chutes AI model: ${modelName}`);
+    console.log(
+      `🔵 Chutes API Base URL: ${process.env.CHUTES_API_BASE_URL || "https://api.chutes.ai/v1"}`
+    );
+    console.log(`🔵 API Key present: ${!!process.env.CHUTES_API_KEY}`);
+    console.log(
+      `🔵 API Key prefix: ${process.env.CHUTES_API_KEY?.substring(0, 10)}...`
+    );
+
+    // Test the API connection first
+    try {
+      console.log("🔵 Testing Chutes AI API connection...");
+      // Make a simple test call to verify the API is accessible
+      const testUrl = `${process.env.CHUTES_API_BASE_URL || "https://api.chutes.ai/v1"}/models`;
+      const testResponse = await fetch(testUrl, {
+        headers: {
+          Authorization: `Bearer ${process.env.CHUTES_API_KEY}`,
+        },
+      });
+      console.log(`🔵 Test API call status: ${testResponse.status}`);
+      if (!testResponse.ok) {
+        const testError = await testResponse.text();
+        console.error("❌ Test API call failed:", testError);
+      }
+    } catch (testError) {
+      console.error("❌ Test API call error:", testError);
+    }
+
     const model = isWebSearchEnabled
-      ? openai.responses("gpt-4o")
-      : openai("gpt-4o");
+      ? chutes.responses(modelName)
+      : chutes(modelName);
 
     let chat: Chat | null = null;
     if (userId) {
@@ -296,42 +336,163 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await streamText({
-      model,
-      messages: allMessages,
-      tools: toolConfig ? { web_search: toolConfig.web_search } : undefined,
-      maxSteps: isWebSearchEnabled ? 2 : 1,
-      onFinish: async ({ text }) => {
-        if (userId && chat?.id) {
-          try {
-            console.log("Saving assistant message");
-            await prisma.message.create({
-              data: {
-                chatId: chat.id,
-                role: "assistant",
-                content: text,
-                imageUrl: imageUrl || null,
-              },
-            });
-            console.log("Assistant message saved");
-          } catch (error) {
-            console.error("❌ Error saving assistant message:", error);
-          }
-        }
-      },
-    });
+    console.log("🔵 Starting streamText with Chutes AI...");
+    let result;
+    let streamErrorOccurred = false;
+    let streamErrorMessage = "";
 
-    const initialResponse = result.toDataStreamResponse();
+    try {
+      result = await streamText({
+        model,
+        messages: allMessages,
+        tools: toolConfig ? { web_search: toolConfig.web_search } : undefined,
+        maxSteps: isWebSearchEnabled ? 2 : 1,
+        onError: (error) => {
+          console.error("❌ Stream error callback triggered:", error);
+          streamErrorOccurred = true;
+          streamErrorMessage =
+            error instanceof Error ? error.message : String(error);
+        },
+        onFinish: async ({ text, finishReason, usage, response }) => {
+          console.log("✅ Stream finished, text length:", text?.length || 0);
+          console.log("🔵 Finish reason:", finishReason);
+          console.log("🔵 Usage:", usage);
+
+          if (finishReason === "error" || finishReason === "other") {
+            console.error(
+              "❌ Stream finished with error reason:",
+              finishReason
+            );
+            streamErrorOccurred = true;
+          }
+
+          if (userId && chat?.id && text) {
+            try {
+              console.log("Saving assistant message");
+              await prisma.message.create({
+                data: {
+                  chatId: chat.id,
+                  role: "assistant",
+                  content: text,
+                  imageUrl: imageUrl || null,
+                },
+              });
+              console.log("Assistant message saved");
+            } catch (error) {
+              console.error("❌ Error saving assistant message:", error);
+            }
+          }
+        },
+      });
+      console.log("✅ streamText completed successfully");
+
+      // Check if we got an error during streaming
+      if (streamErrorOccurred) {
+        throw new Error(
+          `Stream error: ${streamErrorMessage || "An error occurred during streaming"}`
+        );
+      }
+    } catch (streamError) {
+      console.error("❌ Error in streamText:", streamError);
+      console.error(
+        "❌ Stream error details:",
+        streamError instanceof Error ? streamError.stack : streamError
+      );
+
+      // Try to get more details about the error
+      if (streamError instanceof Error) {
+        const errorMessage = streamError.message;
+        console.error("❌ Error message:", errorMessage);
+
+        // Check if it's an API error
+        if (
+          errorMessage.includes("401") ||
+          errorMessage.includes("Unauthorized")
+        ) {
+          return NextResponse.json(
+            { error: "Invalid API key or unauthorized" },
+            { status: 401 }
+          );
+        }
+        if (
+          errorMessage.includes("404") ||
+          errorMessage.includes("Not Found")
+        ) {
+          return NextResponse.json(
+            { error: "API endpoint not found. Check CHUTES_API_BASE_URL" },
+            { status: 404 }
+          );
+        }
+        if (errorMessage.includes("model") || errorMessage.includes("Model")) {
+          return NextResponse.json(
+            { error: `Model not found or unavailable: ${modelName}` },
+            { status: 400 }
+          );
+        }
+      }
+
+      return NextResponse.json(
+        {
+          error: "Failed to generate response",
+          message:
+            streamError instanceof Error
+              ? streamError.message
+              : "Unknown error",
+        },
+        { status: 500 }
+      );
+    }
+
+    console.log("🔵 Converting result to data stream response...");
+    let initialResponse;
+    try {
+      initialResponse = result.toDataStreamResponse();
+      console.log("✅ Data stream response created");
+      console.log(
+        "🔵 Response headers:",
+        Object.fromEntries(initialResponse.headers.entries())
+      );
+    } catch (responseError) {
+      console.error("❌ Error creating data stream response:", responseError);
+      throw responseError;
+    }
 
     if (!initialResponse.body) {
+      console.error("❌ Response body is missing");
       return new NextResponse("Response body is missing.", { status: 500 });
     }
 
+    console.log("✅ Response body created, setting up throttling...");
     const CHUNK_DELAY_MS = 50;
+
+    // Create a pass-through stream that logs chunks and detects errors
+    const debugStream = new TransformStream({
+      transform(chunk, controller) {
+        const text = new TextDecoder().decode(chunk);
+
+        // Check for error chunks (format: 3:"error message")
+        if (text.startsWith('3:"') || text.includes('"An error occurred"')) {
+          console.error("❌ Error detected in stream chunk:", text);
+          // Try to extract the error message
+          const errorMatch = text.match(/3:"([^"]+)"/);
+          if (errorMatch) {
+            console.error("❌ Extracted error message:", errorMatch[1]);
+          }
+        }
+
+        // Log first few chunks for debugging
+        if (text.length > 0 && text.length < 500) {
+          console.log("🔵 Stream chunk preview:", text.substring(0, 200));
+        }
+        controller.enqueue(chunk);
+      },
+    });
 
     const throttlingStream = createChunkThrottlingStream(CHUNK_DELAY_MS);
 
-    const throttledBody = initialResponse.body.pipeThrough(throttlingStream);
+    const throttledBody = initialResponse.body
+      .pipeThrough(debugStream)
+      .pipeThrough(throttlingStream);
 
     const finalResponse = new NextResponse(throttledBody, {
       headers: initialResponse.headers,
@@ -341,9 +502,14 @@ export async function POST(req: NextRequest) {
       finalResponse.headers.set("X-Chat-ID", chat.id);
     }
 
+    console.log("✅ Returning final response");
     return finalResponse;
   } catch (error) {
     console.error("❌ Error in POST handler:", error);
+    console.error(
+      "❌ Error details:",
+      error instanceof Error ? error.stack : error
+    );
 
     const errorMessage =
       error instanceof Error ? error.message : "An unexpected error occurred";

@@ -42,14 +42,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PhoneInput } from "../ui/phone-input";
 import { PasswordInput } from "../ui/password-input";
 
 interface User {
   id: string;
   name: string | null;
   email: string | null;
-  whatsappNumber: string | null;
   role: "USER" | "ADMIN";
   createdAt: string;
 }
@@ -62,7 +60,7 @@ export function UserManagement() {
   const [newUser, setNewUser] = useState({
     name: "",
     email: "",
-    whatsappNumber: "",
+    password: "",
   });
 
   const fetchUsers = async () => {
@@ -138,9 +136,9 @@ export function UserManagement() {
       if (res.ok) {
         toast({
           title: "Success",
-          description: "User invitation sent successfully.",
+          description: "User created successfully.",
         });
-        setNewUser({ name: "", email: "", whatsappNumber: "" }); // Reset form
+        setNewUser({ name: "", email: "", password: "" }); // Reset form
         fetchUsers(); // Refresh user list
       } else {
         const data = await res.json();
@@ -209,22 +207,20 @@ export function UserManagement() {
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="whatsappNumber">
-                    WhatsApp Number (Optional)
-                  </Label>
-                  <PhoneInput
-                    id="whatsappNumber"
-                    defaultCountry="US"
-                    value={newUser.whatsappNumber}
-                    onChange={(value) =>
-                      setNewUser({ ...newUser, whatsappNumber: value })
+                  <Label htmlFor="password">Password</Label>
+                  <PasswordInput
+                    id="password"
+                    value={newUser.password}
+                    onChange={(e) =>
+                      setNewUser({ ...newUser, password: e.target.value })
                     }
+                    required
                   />
                 </div>
               </div>
               <DialogFooter>
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading ? "Sending..." : "Send Invite"}
+                  {isLoading ? "Creating..." : "Create User"}
                 </Button>
               </DialogFooter>
             </form>
@@ -237,7 +233,6 @@ export function UserManagement() {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
-              <TableHead>WhatsApp Number</TableHead>
               <TableHead>Role</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -249,7 +244,6 @@ export function UserManagement() {
                   {user.name || "N/A"}
                 </TableCell>
                 <TableCell>{user.email}</TableCell>
-                <TableCell>{user.whatsappNumber}</TableCell>
                 <TableCell>
                   <Badge
                     variant={user.role === "ADMIN" ? "default" : "secondary"}

@@ -15,25 +15,25 @@ export async function POST() {
     }
 
     const adminEmail = "admin@gmail.com";
-    const adminPin = "0209";
+    const adminPassword = "admin123";
 
-    if (!adminEmail || !adminPin) {
+    if (!adminEmail || !adminPassword) {
       throw new Error(
-        "ADMIN_EMAIL and ADMIN_INITIAL_PIN must be set in your .env file."
+        "ADMIN_EMAIL and ADMIN_PASSWORD must be set in your .env file."
       );
     }
 
-    if (adminPin.length !== 4 || !/^\d{4}$/.test(adminPin)) {
-      throw new Error("ADMIN_INITIAL_PIN must be a 4-digit number.");
+    if (adminPassword.length < 6) {
+      throw new Error("ADMIN_PASSWORD must be at least 6 characters long.");
     }
 
-    const hashedPin = await bcrypt.hash(adminPin, 10);
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
     await prisma.user.create({
       data: {
         email: adminEmail,
-        name: "Dr. Ashwani Dhar",
-        pin: hashedPin,
+        name: "Admin",
+        password: hashedPassword,
         role: "ADMIN",
         emailVerified: new Date(),
       },
