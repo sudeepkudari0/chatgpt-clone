@@ -1,6 +1,6 @@
 "use client";
 
-import type { Message } from "ai/react";
+import type { Message } from "@/hooks/use-chat";
 import { cn } from "@/lib/utils";
 import { Copy, Check } from "lucide-react";
 import ReactMarkdown from "react-markdown";

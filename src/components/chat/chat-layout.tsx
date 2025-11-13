@@ -1,14 +1,12 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
-import type { Message as VercelChatMessage } from "@ai-sdk/react";
+import { useChat, type Message } from "@/hooks/use-chat";
 import type { User } from "next-auth";
 import { useRouter } from "next/navigation";
 import { ChatMessages } from "./chat-messages";
 import { ChatInput } from "./chat-input";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { LogIn, Search, ArrowDown } from "lucide-react";
-import { nanoid } from "nanoid";
 import { useToast } from "@/hooks/use-toast";
 import { getPresignedUrl } from "@/actions/r2";
 import { v4 as uuidv4 } from "uuid";
@@ -35,7 +33,7 @@ const promptSuggestions = [
 
 interface EmptyStateProps {
   append: (
-    message: Omit<VercelChatMessage, "id">,
+    message: Omit<Message, "id"> | Message,
     options?: {
       body?: Record<string, any>;
     }
@@ -63,7 +61,7 @@ const EmptyState = ({ append, mode }: EmptyStateProps) => (
   </div>
 );
 
-type InitialMessage = VercelChatMessage & { imageUrl?: string | null };
+type InitialMessage = Message & { imageUrl?: string | null };
 
 interface ChatLayoutProps {
   initialMessages?: InitialMessage[];
@@ -225,7 +223,9 @@ export function ChatLayout({
       setIsRateLimitModalOpen(true);
       return;
     }
-    const newMessageId = nanoid();
+    const newMessageId = `${Date.now()}-${Math.random()
+      .toString(36)
+      .substr(2, 9)}`;
 
     if (uploadedImageUrl) {
       setImageUrlMap((prev) =>

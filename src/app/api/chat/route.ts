@@ -1,15 +1,15 @@
-import { createOpenAI } from "@ai-sdk/openai";
-import { streamText } from "ai";
+import {
+  GoogleGenerativeAI,
+  HarmCategory,
+  HarmBlockThreshold,
+  Content,
+  Part,
+} from "@google/generative-ai";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { Chat } from "@prisma/client";
 import { SYSTEM_PROMPTS } from "@/constants/system-prompts";
-
-const chutes = createOpenAI({
-  apiKey: process.env.CHUTES_API_KEY,
-  baseURL: process.env.CHUTES_API_BASE_URL || "https://api.chutes.ai/v1",
-});
 
 const baseSystemPrompt = SYSTEM_PROMPTS.DEFAULT;
 
@@ -19,21 +19,20 @@ const RATE_LIMIT_CONFIG = {
   errorMessage: "Rate limit exceeded. Please log in to continue.",
 } as const;
 
-function createChunkThrottlingStream(delayMs: number) {
-  return new TransformStream({
-    async transform(chunk, controller) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-      controller.enqueue(chunk);
-    },
-  });
-}
-
 const IMAGE_MIME_TYPES = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
   gif: "image/gif",
   webp: "image/webp",
+} as const;
+
+const FILE_MIME_TYPES = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain",
+  csv: "text/csv",
 } as const;
 
 async function handleRateLimit(req: NextRequest): Promise<NextResponse | null> {
@@ -122,7 +121,27 @@ function getMimeTypeFromUrl(url: string): string {
   return IMAGE_MIME_TYPES[extension] || IMAGE_MIME_TYPES.jpeg;
 }
 
-async function imageUrlToBase64DataUrl(imageUrl: string): Promise<string> {
+function isYouTubeUrl(url: string): boolean {
+  const youtubeRegex =
+    /^(https?:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/;
+  return youtubeRegex.test(url);
+}
+
+function isImageUrl(url: string): boolean {
+  const imageExtensions = ["jpg", "jpeg", "png", "gif", "webp"];
+  const extension = url.split(".").pop()?.toLowerCase();
+  return imageExtensions.includes(extension || "");
+}
+
+function isFileUrl(url: string): boolean {
+  const fileExtensions = ["pdf", "doc", "docx", "txt", "csv"];
+  const extension = url.split(".").pop()?.toLowerCase();
+  return fileExtensions.includes(extension || "");
+}
+
+async function imageUrlToBase64(
+  imageUrl: string
+): Promise<{ data: string; mimeType: string }> {
   try {
     const response = await fetch(imageUrl, {
       headers: {
@@ -142,71 +161,117 @@ async function imageUrlToBase64DataUrl(imageUrl: string): Promise<string> {
     const mimeType = getMimeTypeFromUrl(imageUrl);
     const base64String = Buffer.from(uint8Array).toString("base64");
 
-    return `data:${mimeType};base64,${base64String}`;
+    return { data: base64String, mimeType };
   } catch (error) {
     console.error("❌ Error converting image URL to base64:", error);
     throw new Error(
-      `Image processing failed: ${error instanceof Error ? error.message : "Unknown error"}`
+      `Image processing failed: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
     );
   }
 }
 
-async function processImageContent(
-  messages: any[],
-  imageUrl: string
-): Promise<void> {
-  if (!imageUrl || !messages.length) return;
-
-  const lastMessage = messages[messages.length - 1];
-  if (lastMessage.role !== "user") return;
-
+async function fileUrlToBase64(
+  fileUrl: string
+): Promise<{ data: string; mimeType: string }> {
   try {
-    const base64DataUrl = await imageUrlToBase64DataUrl(imageUrl);
-    lastMessage.content = [
-      { type: "text", text: lastMessage.content },
-      { type: "image", image: base64DataUrl },
-    ];
-  } catch (error) {
-    console.error(
-      "❌ Failed to convert image URL to base64, using original URL:",
-      error
-    );
+    const response = await fetch(fileUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; ChatBot/1.0)",
+      },
+      signal: AbortSignal.timeout(30000),
+    });
 
-    lastMessage.content = [
-      { type: "text", text: lastMessage.content },
-      { type: "image", image: imageUrl },
-    ];
-  }
-}
-
-function processMessages(messages: any[]): any[] {
-  return messages.map((msg: any) => {
-    if (msg.role === "tool") {
-      return {
-        role: "tool",
-        content:
-          typeof msg.content === "string"
-            ? JSON.parse(msg.content)
-            : msg.content,
-      };
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch file: ${response.status} ${response.statusText}`
+      );
     }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const uint8Array = new Uint8Array(arrayBuffer);
+    const extension = fileUrl
+      .split(".")
+      .pop()
+      ?.toLowerCase() as keyof typeof FILE_MIME_TYPES;
+    const mimeType = FILE_MIME_TYPES[extension] || "application/octet-stream";
+    const base64String = Buffer.from(uint8Array).toString("base64");
+
     return {
-      role: msg.role,
-      content: msg.content,
+      data: base64String,
+      mimeType,
     };
-  });
+  } catch (error) {
+    console.error("❌ Error converting file URL to base64:", error);
+    throw new Error(
+      `File processing failed: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
+    );
+  }
 }
 
-function extractUserMessageContent(messages: any[]): string {
-  const lastMessage = messages.at(-1);
-  let userMessageContent = lastMessage?.content;
+async function convertToGoogleFormat(
+  messages: any[],
+  imageUrl?: string
+): Promise<Content[]> {
+  const googleMessages: Content[] = [];
 
-  if (Array.isArray(userMessageContent)) {
-    const textContent = userMessageContent.find((item) => item.type === "text");
-    userMessageContent = textContent?.text || "";
+  for (let i = 0; i < messages.length; i++) {
+    const msg = messages[i];
+    const role = msg.role === "assistant" ? "model" : "user";
+    const parts: Part[] = [];
+
+    if (typeof msg.content === "string") {
+      parts.push({ text: msg.content });
+    } else if (Array.isArray(msg.content)) {
+      for (const item of msg.content) {
+        if (item.type === "text") {
+          parts.push({ text: item.text });
+        } else if (item.type === "image") {
+          if (item.image.startsWith("data:")) {
+            const [header, base64Data] = item.image.split(",");
+            const mimeType = header.match(/:(.*?);/)?.[1] || "image/jpeg";
+            parts.push({
+              inlineData: {
+                mimeType,
+                data: base64Data,
+              },
+            });
+          }
+        }
+      }
+    }
+
+    if (i === messages.length - 1 && role === "user" && imageUrl) {
+      try {
+        if (isImageUrl(imageUrl)) {
+          const { data, mimeType } = await imageUrlToBase64(imageUrl);
+          parts.push({
+            inlineData: {
+              mimeType,
+              data,
+            },
+          });
+        } else if (isFileUrl(imageUrl) && !isYouTubeUrl(imageUrl)) {
+          const { data, mimeType } = await fileUrlToBase64(imageUrl);
+          parts.push({
+            inlineData: {
+              mimeType,
+              data,
+            },
+          });
+        }
+      } catch (error) {
+        console.error("❌ Failed to process media:", error);
+      }
+    }
+
+    googleMessages.push({ role, parts });
   }
 
-  return userMessageContent || "";
+  return googleMessages;
 }
 
 async function handleChatPersistence(
@@ -235,6 +300,36 @@ async function handleChatPersistence(
   return chat;
 }
 
+function extractUserMessageContent(messages: any[]): string {
+  const lastMessage = messages.at(-1);
+  let userMessageContent = lastMessage?.content;
+
+  if (Array.isArray(userMessageContent)) {
+    const textContent = userMessageContent.find(
+      (item: any) => item.type === "text"
+    );
+    userMessageContent = textContent?.text || "";
+  }
+
+  return userMessageContent || "";
+}
+
+function createStreamEncoder() {
+  const encoder = new TextEncoder();
+
+  return {
+    encodeText: (text: string) => {
+      return encoder.encode(`0:${JSON.stringify(text)}\n`);
+    },
+    encodeFinish: (finishReason: string) => {
+      return encoder.encode(`d:{"finishReason":"${finishReason}"}\n`);
+    },
+    encodeError: (error: string) => {
+      return encoder.encode(`3:${JSON.stringify(error)}\n`);
+    },
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const {
@@ -250,11 +345,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Validate Chutes AI configuration
-    if (!process.env.CHUTES_API_KEY) {
-      console.error("❌ CHUTES_API_KEY is not set");
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+      console.error("❌ GOOGLE_GENERATIVE_AI_API_KEY is not set");
       return NextResponse.json(
-        { error: "CHUTES_API_KEY is not configured" },
+        { error: "GOOGLE_GENERATIVE_AI_API_KEY is not configured" },
         { status: 500 }
       );
     }
@@ -269,62 +363,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const coreMessages = processMessages(messages);
-
-    if (imageUrl) {
-      await processImageContent(coreMessages, imageUrl);
-    }
-
     let systemPrompt = baseSystemPrompt;
     if (isWebSearchEnabled) {
       systemPrompt +=
-        "\n\n- Web search is enabled. Use the 'web_search' tool to fetch real-time info.";
+        "\n\n- Web search is enabled. You have access to real-time information from Google Search.";
     }
-
-    const allMessages = [
-      { role: "system", content: systemPrompt },
-      ...coreMessages,
-    ];
 
     const userMessageContent = extractUserMessageContent(messages);
 
-    const toolConfig = isWebSearchEnabled
-      ? { web_search: chutes.tools.webSearchPreview() }
-      : undefined;
-
-    // Use Chutes AI model - adjust model name based on Chutes AI's available models
-    const modelName = process.env.CHUTES_MODEL_NAME || "gpt-4o";
-    console.log(`🔵 Using Chutes AI model: ${modelName}`);
-    console.log(
-      `🔵 Chutes API Base URL: ${process.env.CHUTES_API_BASE_URL || "https://api.chutes.ai/v1"}`
-    );
-    console.log(`🔵 API Key present: ${!!process.env.CHUTES_API_KEY}`);
-    console.log(
-      `🔵 API Key prefix: ${process.env.CHUTES_API_KEY?.substring(0, 10)}...`
-    );
-
-    // Test the API connection first
-    try {
-      console.log("🔵 Testing Chutes AI API connection...");
-      // Make a simple test call to verify the API is accessible
-      const testUrl = `${process.env.CHUTES_API_BASE_URL || "https://api.chutes.ai/v1"}/models`;
-      const testResponse = await fetch(testUrl, {
-        headers: {
-          Authorization: `Bearer ${process.env.CHUTES_API_KEY}`,
-        },
-      });
-      console.log(`🔵 Test API call status: ${testResponse.status}`);
-      if (!testResponse.ok) {
-        const testError = await testResponse.text();
-        console.error("❌ Test API call failed:", testError);
-      }
-    } catch (testError) {
-      console.error("❌ Test API call error:", testError);
-    }
-
-    const model = isWebSearchEnabled
-      ? chutes.responses(modelName)
-      : chutes(modelName);
+    const modelName = process.env.GOOGLE_MODEL_NAME || "gemini-2.0-lite";
+    console.log(`🔵 Using Google Gemini model: ${modelName}`);
 
     let chat: Chat | null = null;
     if (userId) {
@@ -336,81 +384,142 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log("🔵 Starting streamText with Chutes AI...");
-    let result;
-    let streamErrorOccurred = false;
-    let streamErrorMessage = "";
+    console.log("🔵 Starting Google Gemini streaming...");
+    console.log(`🔵 Web Search Enabled: ${isWebSearchEnabled ? "Yes" : "No"}`);
 
     try {
-      result = await streamText({
-        model,
-        messages: allMessages,
-        tools: toolConfig ? { web_search: toolConfig.web_search } : undefined,
-        maxSteps: isWebSearchEnabled ? 2 : 1,
-        onError: (error) => {
-          console.error("❌ Stream error callback triggered:", error);
-          streamErrorOccurred = true;
-          streamErrorMessage =
-            error instanceof Error ? error.message : String(error);
+      const genAI = new GoogleGenerativeAI(
+        process.env.GOOGLE_GENERATIVE_AI_API_KEY
+      );
+
+      const safetySettings = [
+        {
+          category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+          threshold: HarmBlockThreshold.BLOCK_NONE,
         },
-        onFinish: async ({ text, finishReason, usage, response }) => {
-          console.log("✅ Stream finished, text length:", text?.length || 0);
-          console.log("🔵 Finish reason:", finishReason);
-          console.log("🔵 Usage:", usage);
+        {
+          category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+          threshold: HarmBlockThreshold.BLOCK_NONE,
+        },
+        {
+          category: HarmCategory.HARM_CATEGORY_HARASSMENT,
+          threshold: HarmBlockThreshold.BLOCK_NONE,
+        },
+        {
+          category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+          threshold: HarmBlockThreshold.BLOCK_NONE,
+        },
+      ];
 
-          if (finishReason === "error" || finishReason === "other") {
-            console.error(
-              "❌ Stream finished with error reason:",
-              finishReason
-            );
-            streamErrorOccurred = true;
-          }
+      const modelConfig: any = {
+        model: modelName,
+        safetySettings,
+        systemInstruction: systemPrompt,
+        generationConfig: {
+          maxOutputTokens: 8192,
+          temperature: 0.7,
+        },
+      };
 
-          if (userId && chat?.id && text) {
-            try {
-              console.log("Saving assistant message");
-              await prisma.message.create({
-                data: {
-                  chatId: chat.id,
-                  role: "assistant",
-                  content: text,
-                  imageUrl: imageUrl || null,
-                },
-              });
-              console.log("Assistant message saved");
-            } catch (error) {
-              console.error("❌ Error saving assistant message:", error);
+      if (isWebSearchEnabled) {
+        modelConfig.tools = [
+          {
+            googleSearch: {},
+          },
+        ];
+      }
+
+      const model = genAI.getGenerativeModel(modelConfig);
+
+      const googleMessages = await convertToGoogleFormat(messages, imageUrl);
+
+      const chatSession = model.startChat({
+        history: googleMessages.slice(0, -1),
+      });
+
+      const lastMessage = googleMessages[googleMessages.length - 1];
+      const lastMessageText = lastMessage.parts.find((p) => p.text)?.text || "";
+
+      const result = await chatSession.sendMessageStream(lastMessage.parts);
+
+      let fullText = "";
+
+      const stream = new ReadableStream({
+        async start(controller) {
+          const streamEncoder = createStreamEncoder();
+
+          try {
+            for await (const chunk of result.stream) {
+              const chunkText = chunk.text();
+              fullText += chunkText;
+
+              controller.enqueue(streamEncoder.encodeText(chunkText));
+
+              await new Promise((resolve) => setTimeout(resolve, 20));
             }
+
+            controller.enqueue(streamEncoder.encodeFinish("stop"));
+
+            if (userId && chat?.id && fullText) {
+              try {
+                console.log("💾 Saving assistant message");
+                await prisma.message.create({
+                  data: {
+                    chatId: chat.id,
+                    role: "assistant",
+                    content: fullText,
+                    imageUrl: null,
+                  },
+                });
+                console.log("✅ Assistant message saved");
+              } catch (error) {
+                console.error("❌ Error saving assistant message:", error);
+              }
+            }
+
+            controller.close();
+          } catch (error) {
+            console.error("❌ Error in stream:", error);
+            const errorMessage =
+              error instanceof Error ? error.message : "Unknown error";
+            controller.enqueue(streamEncoder.encodeError(errorMessage));
+            controller.close();
           }
         },
       });
-      console.log("✅ streamText completed successfully");
 
-      // Check if we got an error during streaming
-      if (streamErrorOccurred) {
-        throw new Error(
-          `Stream error: ${streamErrorMessage || "An error occurred during streaming"}`
-        );
+      const response = new NextResponse(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+        },
+      });
+
+      if (chat) {
+        response.headers.set("X-Chat-ID", chat.id);
       }
+
+      console.log("✅ Returning streaming response");
+      return response;
     } catch (streamError) {
-      console.error("❌ Error in streamText:", streamError);
+      console.error("❌ Error in Google Gemini streaming:", streamError);
       console.error(
         "❌ Stream error details:",
         streamError instanceof Error ? streamError.stack : streamError
       );
 
-      // Try to get more details about the error
       if (streamError instanceof Error) {
         const errorMessage = streamError.message;
         console.error("❌ Error message:", errorMessage);
 
-        // Check if it's an API error
         if (
           errorMessage.includes("401") ||
-          errorMessage.includes("Unauthorized")
+          errorMessage.includes("Unauthorized") ||
+          errorMessage.includes("API key")
         ) {
           return NextResponse.json(
-            { error: "Invalid API key or unauthorized" },
+            { error: "Invalid Google API key or unauthorized" },
             { status: 401 }
           );
         }
@@ -419,7 +528,7 @@ export async function POST(req: NextRequest) {
           errorMessage.includes("Not Found")
         ) {
           return NextResponse.json(
-            { error: "API endpoint not found. Check CHUTES_API_BASE_URL" },
+            { error: "Google API endpoint not found" },
             { status: 404 }
           );
         }
@@ -427,6 +536,12 @@ export async function POST(req: NextRequest) {
           return NextResponse.json(
             { error: `Model not found or unavailable: ${modelName}` },
             { status: 400 }
+          );
+        }
+        if (errorMessage.includes("quota") || errorMessage.includes("limit")) {
+          return NextResponse.json(
+            { error: "API quota exceeded. Please try again later." },
+            { status: 429 }
           );
         }
       }
@@ -442,68 +557,6 @@ export async function POST(req: NextRequest) {
         { status: 500 }
       );
     }
-
-    console.log("🔵 Converting result to data stream response...");
-    let initialResponse;
-    try {
-      initialResponse = result.toDataStreamResponse();
-      console.log("✅ Data stream response created");
-      console.log(
-        "🔵 Response headers:",
-        Object.fromEntries(initialResponse.headers.entries())
-      );
-    } catch (responseError) {
-      console.error("❌ Error creating data stream response:", responseError);
-      throw responseError;
-    }
-
-    if (!initialResponse.body) {
-      console.error("❌ Response body is missing");
-      return new NextResponse("Response body is missing.", { status: 500 });
-    }
-
-    console.log("✅ Response body created, setting up throttling...");
-    const CHUNK_DELAY_MS = 50;
-
-    // Create a pass-through stream that logs chunks and detects errors
-    const debugStream = new TransformStream({
-      transform(chunk, controller) {
-        const text = new TextDecoder().decode(chunk);
-
-        // Check for error chunks (format: 3:"error message")
-        if (text.startsWith('3:"') || text.includes('"An error occurred"')) {
-          console.error("❌ Error detected in stream chunk:", text);
-          // Try to extract the error message
-          const errorMatch = text.match(/3:"([^"]+)"/);
-          if (errorMatch) {
-            console.error("❌ Extracted error message:", errorMatch[1]);
-          }
-        }
-
-        // Log first few chunks for debugging
-        if (text.length > 0 && text.length < 500) {
-          console.log("🔵 Stream chunk preview:", text.substring(0, 200));
-        }
-        controller.enqueue(chunk);
-      },
-    });
-
-    const throttlingStream = createChunkThrottlingStream(CHUNK_DELAY_MS);
-
-    const throttledBody = initialResponse.body
-      .pipeThrough(debugStream)
-      .pipeThrough(throttlingStream);
-
-    const finalResponse = new NextResponse(throttledBody, {
-      headers: initialResponse.headers,
-    });
-
-    if (chat) {
-      finalResponse.headers.set("X-Chat-ID", chat.id);
-    }
-
-    console.log("✅ Returning final response");
-    return finalResponse;
   } catch (error) {
     console.error("❌ Error in POST handler:", error);
     console.error(

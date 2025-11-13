@@ -1,4 +1,4 @@
-import type { Message } from "ai/react";
+import type { Message } from "@/hooks/use-chat";
 import { ChatMessage } from "./chat-message";
 
 interface ChatMessagesProps {
